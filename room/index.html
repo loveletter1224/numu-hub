@@ -1,0 +1,1263 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f1726">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://ozlvetdtubrshubfpvsw.supabase.co wss://ozlvetdtubrshubfpvsw.supabase.co; base-uri 'none'; form-action 'self'">
+<title>누무 사랑방</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1726'/%3E%3Ccircle cx='32' cy='32' r='15' fill='%23f6c453'/%3E%3C/svg%3E">
+<style>
+:root{
+  --navy-900:#0f1726;
+  --navy-800:#18233a;
+  --navy-700:#1d2b46;
+  --amber:#f6c453;
+  --amber-soft:#f8d98a;
+  --amber-ink:#211a08;
+  --cream:#f4efe6;
+  --cream-70:rgba(244,239,230,.72);
+  --muted:rgba(244,239,230,.6);
+  --faint:rgba(244,239,230,.42);
+  --line:rgba(244,239,230,.12);
+  --line-strong:rgba(244,239,230,.2);
+  --danger:#ff9d8a;
+  --ok:#8fd694;
+  --font:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{height:100%}
+body{
+  margin:0;
+  min-height:100dvh;
+  font-family:var(--font);
+  color:var(--cream);
+  background:
+    radial-gradient(120% 60% at 50% 112%, rgba(246,196,83,.20) 0%, rgba(246,196,83,.06) 38%, rgba(15,23,38,0) 68%),
+    radial-gradient(90% 55% at 88% -12%, rgba(96,128,200,.20) 0%, rgba(15,23,38,0) 62%),
+    radial-gradient(80% 60% at 8% 12%, rgba(70,96,160,.14) 0%, rgba(15,23,38,0) 60%),
+    linear-gradient(180deg, #0f1726 0%, #131e34 52%, #18233a 100%);
+  background-color:var(--navy-900);
+  -webkit-font-smoothing:antialiased;
+  -webkit-text-size-adjust:100%;
+  overflow-x:hidden;
+}
+[hidden]{display:none !important}
+button{font:inherit}
+a{color:inherit}
+
+.sky{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.sky::before{
+  content:"";position:absolute;inset:0;
+  background-image:
+    radial-gradient(1.6px 1.6px at 7% 16%, rgba(244,239,230,.78) 50%, transparent 51%),
+    radial-gradient(1.1px 1.1px at 16% 34%, rgba(244,239,230,.5) 50%, transparent 51%),
+    radial-gradient(1.8px 1.8px at 24% 9%, rgba(244,239,230,.7) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 33% 25%, rgba(244,239,230,.55) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 44% 6%, rgba(244,239,230,.72) 50%, transparent 51%),
+    radial-gradient(1.1px 1.1px at 57% 19%, rgba(244,239,230,.5) 50%, transparent 51%),
+    radial-gradient(1.7px 1.7px at 66% 8%, rgba(244,239,230,.76) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 76% 27%, rgba(244,239,230,.52) 50%, transparent 51%),
+    radial-gradient(1.6px 1.6px at 86% 13%, rgba(244,239,230,.74) 50%, transparent 51%),
+    radial-gradient(1.1px 1.1px at 93% 32%, rgba(244,239,230,.5) 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 12% 52%, rgba(244,239,230,.42) 50%, transparent 51%),
+    radial-gradient(1.3px 1.3px at 90% 50%, rgba(244,239,230,.42) 50%, transparent 51%);
+  opacity:.85;
+  animation:twinkle 9s ease-in-out infinite alternate;
+}
+.sky::after{
+  content:"";position:absolute;left:50%;bottom:-22vh;width:130vmin;height:95vmin;transform:translateX(-50%);
+  background:radial-gradient(closest-side, rgba(246,196,83,.17), rgba(246,196,83,.05) 43%, rgba(246,196,83,0) 72%);
+}
+@keyframes twinkle{from{opacity:.5}to{opacity:.95}}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion: reduce){
+  .sky::before{animation:none}
+  .live-status[data-state="connecting"] .live-dot{animation:none}
+}
+
+.boot{position:fixed;inset:0;z-index:6;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted);font-size:14px;letter-spacing:.01em}
+
+/* ── 앞마당 링크 ── */
+.yard-link{
+  display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;
+  color:var(--cream-70);text-decoration:none;font-size:14px;font-weight:600;line-height:1.3;
+  transition:color .15s ease, background .15s ease;
+}
+.yard-link:hover{color:var(--cream);background:rgba(244,239,230,.06)}
+.yard-link:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+
+/* ── 로그인 화면 ── */
+.login-view{position:relative;z-index:1;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:18px 16px 22px;gap:12px}
+.login-top{width:100%;max-width:960px;display:flex;align-items:center;justify-content:flex-start}
+.login-center{flex:1;display:flex;align-items:center;justify-content:center;width:100%;padding:8px 0 14px}
+.login-bottom{width:100%;max-width:960px;display:flex;justify-content:center}
+.login-card{
+  position:relative;width:min(420px,100%);padding:34px 30px 26px;border-radius:22px;overflow:hidden;
+  background:linear-gradient(180deg, rgba(27,40,66,.88) 0%, rgba(15,23,38,.95) 100%);
+  border:1px solid rgba(246,196,83,.24);
+  box-shadow:0 30px 80px rgba(3,8,20,.55), inset 0 1px 0 rgba(244,239,230,.06);
+}
+.login-card::before{
+  content:"";position:absolute;left:50%;top:-76px;width:280px;height:150px;transform:translateX(-50%);
+  background:radial-gradient(closest-side, rgba(246,196,83,.28), rgba(246,196,83,0));pointer-events:none;
+}
+.login-eyebrow{
+  display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 10px;
+  font-size:11.5px;font-weight:700;letter-spacing:.16em;color:rgba(246,196,83,.9);
+}
+.login-eyebrow::before,.login-eyebrow::after{content:"";width:26px;height:1px;background:rgba(246,196,83,.35)}
+.login-card h1{
+  display:flex;align-items:center;justify-content:center;gap:10px;margin:0;
+  font-size:clamp(26px,5.2vw,33px);font-weight:800;letter-spacing:-.02em;line-height:1.25;color:var(--cream);
+}
+.lantern{font-size:.86em;line-height:1;filter:drop-shadow(0 0 12px rgba(246,196,83,.55))}
+.subtitle{margin:10px 0 24px;text-align:center;font-size:14.5px;line-height:1.55;color:var(--cream-70);word-break:keep-all}
+.field{display:block;margin-bottom:14px}
+.field-label{display:block;margin-bottom:6px;font-size:12.5px;font-weight:700;color:var(--cream-70);letter-spacing:.01em}
+.input{
+  width:100%;height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line-strong);
+  background:rgba(15,23,38,.72);color:var(--cream);font:inherit;font-size:16px;
+  transition:border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.input::placeholder{color:rgba(244,239,230,.32)}
+.input:focus{outline:none;border-color:rgba(246,196,83,.7);box-shadow:0 0 0 3px rgba(246,196,83,.16);background:rgba(15,23,38,.9)}
+.input:-webkit-autofill{-webkit-text-fill-color:var(--cream);-webkit-box-shadow:0 0 0 40px #152036 inset;caret-color:var(--cream)}
+.pw-wrap{position:relative}
+.pw-wrap .input{padding-right:64px}
+.pw-toggle{
+  position:absolute;right:6px;top:50%;transform:translateY(-50%);height:34px;padding:0 10px;border-radius:9px;
+  border:none;background:transparent;color:var(--cream-70);font-size:12.5px;font-weight:700;cursor:pointer;
+}
+.pw-toggle:hover{color:var(--cream);background:rgba(244,239,230,.07)}
+.pw-toggle:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+.form-error{min-height:0;margin:0 0 10px;font-size:12.5px;line-height:1.5;color:var(--danger);text-align:center;word-break:keep-all}
+.form-error:empty{display:none}
+.btn-primary{
+  width:100%;height:50px;border:none;border-radius:12px;
+  background:linear-gradient(180deg,#f8cf6a 0%,#eab343 100%);color:var(--amber-ink);
+  font-size:16px;font-weight:800;letter-spacing:.01em;cursor:pointer;
+  box-shadow:0 10px 24px rgba(246,196,83,.22);
+  transition:transform .08s ease, filter .15s ease, opacity .15s ease;
+}
+.btn-primary:hover{filter:brightness(1.05)}
+.btn-primary:active{transform:translateY(1px)}
+.btn-primary:focus-visible{outline:2px solid #fff3d0;outline-offset:2px}
+.btn-primary[disabled]{opacity:.62;cursor:default;filter:none;transform:none}
+.login-note{margin:16px 0 0;text-align:center;font-size:12px;line-height:1.5;color:var(--faint);word-break:keep-all}
+
+/* ── 대화방 화면 ── */
+.chat-view{
+  position:relative;z-index:1;height:100dvh;width:100%;max-width:880px;margin:0 auto;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg, rgba(15,23,38,.66) 0%, rgba(13,20,35,.84) 100%);
+  border-left:1px solid rgba(244,239,230,.06);border-right:1px solid rgba(244,239,230,.06);
+  box-shadow:0 0 60px rgba(3,8,20,.35);
+}
+.chat-head{padding:14px 18px 10px;border-bottom:1px solid var(--line);background:linear-gradient(180deg, rgba(15,23,38,.94), rgba(15,23,38,.72))}
+.head-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 10px}
+.head-title{display:flex;align-items:center;gap:8px;min-width:0}
+.chat-head h1{display:flex;align-items:center;gap:7px;margin:0;font-size:19px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.head-title .yard-link{font-size:12.5px;padding:5px 8px}
+.head-me{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.live-status{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 3px rgba(246,196,83,.14);flex:none}
+.live-status[data-state="connected"]{color:var(--cream-70)}
+.live-status[data-state="connected"] .live-dot{background:var(--ok);box-shadow:0 0 0 3px rgba(143,214,148,.16)}
+.live-status[data-state="offline"] .live-dot{background:var(--danger);box-shadow:0 0 0 3px rgba(255,157,138,.16)}
+.live-status[data-state="connecting"] .live-dot{animation:pulse 1.2s ease-in-out infinite}
+.me-chip{
+  display:inline-flex;align-items:center;gap:6px;max-width:200px;padding:4px 10px 4px 8px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(244,239,230,.05);font-size:12.5px;font-weight:700;color:var(--cream);
+}
+.me-chip .dot{width:8px;height:8px;border-radius:50%;flex:none}
+.me-chip .me-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn-ghost{
+  height:30px;padding:0 11px;border-radius:10px;border:1px solid var(--line-strong);background:transparent;
+  color:var(--cream-70);font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;
+  transition:background .15s ease, color .15s ease, border-color .15s ease;
+}
+.btn-ghost:hover{background:rgba(244,239,230,.08);color:var(--cream);border-color:rgba(244,239,230,.3)}
+.btn-ghost:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.btn-ghost[disabled]{opacity:.55;cursor:default}
+.room-tabs{display:flex;gap:6px;margin-top:12px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
+.room-tabs::-webkit-scrollbar{display:none}
+.room-tab{
+  flex:none;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--muted);
+  font-size:14px;font-weight:700;padding:8px 14px;cursor:pointer;white-space:nowrap;
+  transition:color .15s ease, background .15s ease, border-color .15s ease;
+}
+.room-tab:hover{color:var(--cream);background:rgba(244,239,230,.06)}
+.room-tab[aria-selected="true"]{color:#fff6e0;background:rgba(246,196,83,.14);border-color:rgba(246,196,83,.42)}
+.room-tab:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.room-desc{margin:8px 2px 0;font-size:12.5px;line-height:1.5;color:var(--muted);word-break:keep-all;overflow-wrap:anywhere}
+.room-desc:empty{display:none}
+
+.messages-wrap{position:relative;flex:1;min-height:0;display:flex}
+.messages{
+  flex:1;min-height:0;overflow-y:auto;padding:4px 18px 10px;display:flex;flex-direction:column;
+  scrollbar-width:thin;scrollbar-color:rgba(244,239,230,.18) transparent;overscroll-behavior:contain;
+}
+.messages::-webkit-scrollbar{width:8px}
+.messages::-webkit-scrollbar-thumb{background:rgba(244,239,230,.16);border-radius:999px}
+.messages::-webkit-scrollbar-track{background:transparent}
+.messages:focus{outline:none}
+.state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;margin:auto;padding:48px 16px;text-align:center;color:var(--muted);font-size:14px;line-height:1.6}
+.state strong{color:var(--cream-70);font-weight:700;font-size:14.5px}
+.state .btn-ghost{height:36px;padding:0 14px;margin-top:6px}
+.date-sep{display:flex;align-items:center;gap:12px;margin:18px 0 10px;font-size:11.5px;font-weight:600;letter-spacing:.02em;color:var(--faint);white-space:nowrap}
+.date-sep::before,.date-sep::after{content:"";height:1px;flex:1;background:var(--line)}
+.msg{display:flex;gap:10px;padding:8px 8px 9px;border-radius:14px;border:1px solid transparent}
+.msg--mine{background:linear-gradient(180deg, rgba(246,196,83,.07), rgba(246,196,83,.025));border-color:rgba(246,196,83,.13)}
+.msg-avatar{flex:none;width:34px;height:34px;border-radius:12px;display:grid;place-items:center;margin-top:1px;font-size:14px;font-weight:800;line-height:1;user-select:none;-webkit-user-select:none}
+.msg-main{min-width:0;flex:1}
+.msg-head{display:flex;align-items:center;flex-wrap:wrap;gap:0 6px;font-size:12px;color:var(--muted);line-height:1.5}
+.msg-head .dot{width:8px;height:8px;border-radius:50%;flex:none}
+.msg-head .name{font-size:13.5px;font-weight:700;color:var(--cream);letter-spacing:-.01em}
+.badge{font-size:10.5px;font-weight:700;line-height:1;padding:3px 6px;border-radius:6px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.badge--owner{color:var(--amber);border-color:rgba(246,196,83,.42);background:rgba(246,196,83,.08)}
+.badge--ai{color:#a9c6ff;border-color:rgba(169,198,255,.32);background:rgba(169,198,255,.07)}
+.me-tag{font-size:10.5px;font-weight:700;line-height:1;padding:3px 5px;border-radius:6px;background:rgba(246,196,83,.16);color:var(--amber-soft);white-space:nowrap}
+.msg-head .time{font-size:11px;color:var(--faint);margin-left:2px;white-space:nowrap}
+.msg-head .edited{font-size:10.5px;color:var(--faint);white-space:nowrap}
+.quote{margin:6px 0 3px;padding:5px 9px;border-left:2px solid rgba(246,196,83,.55);border-radius:0 8px 8px 0;background:rgba(244,239,230,.045);font-size:12px;line-height:1.5;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.quote-name{font-weight:700;color:var(--cream-70)}
+.quote-body--deleted{font-style:italic;color:var(--faint)}
+.msg-body{margin-top:3px;font-size:15px;line-height:1.62;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;color:var(--cream)}
+.msg-body--deleted{margin-top:3px;font-size:13.5px;line-height:1.55;font-style:italic;color:var(--faint);white-space:pre-wrap;overflow-wrap:anywhere}
+.msg-actions{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:4px}
+.act{height:26px;padding:0 8px;border-radius:8px;border:1px solid transparent;background:transparent;color:rgba(244,239,230,.48);font-size:12px;font-weight:600;cursor:pointer;transition:color .12s ease, background .12s ease, border-color .12s ease}
+.act:hover{color:var(--cream);background:rgba(244,239,230,.07);border-color:var(--line)}
+.act:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+.act--danger:hover{color:#ffc0b4;background:rgba(255,157,138,.10);border-color:rgba(255,157,138,.25)}
+.confirm-text{font-size:12px;color:#ffc0b4;padding:0 2px}
+.jump-new{
+  position:absolute;left:50%;bottom:12px;transform:translateX(-50%);height:32px;padding:0 14px;border-radius:999px;
+  border:1px solid rgba(246,196,83,.45);background:rgba(24,35,58,.95);color:var(--amber-soft);
+  font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;box-shadow:0 10px 26px rgba(3,8,20,.5);
+}
+.jump-new:hover{background:rgba(31,45,73,.98)}
+
+.composer-wrap{padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:linear-gradient(180deg, rgba(15,23,38,.82), rgba(15,23,38,.96))}
+.composer-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding:6px 8px 6px 12px;border-radius:10px;border:1px solid rgba(246,196,83,.28);background:rgba(246,196,83,.10);color:#f8dfa5;font-size:12.5px;font-weight:600}
+.banner-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.banner-cancel{flex:none;width:28px;height:28px;border-radius:8px;border:none;background:transparent;color:inherit;font-size:18px;line-height:1;cursor:pointer}
+.banner-cancel:hover{background:rgba(246,196,83,.16)}
+.banner-cancel:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+.composer{display:flex;align-items:flex-end;gap:8px}
+.composer-input{
+  flex:1;min-width:0;height:46px;min-height:46px;max-height:160px;resize:none;padding:12px 14px;border-radius:14px;
+  border:1px solid var(--line-strong);background:rgba(244,239,230,.055);color:var(--cream);
+  font:inherit;font-size:16px;line-height:1.45;display:block;overflow-y:auto;
+  transition:border-color .15s ease, box-shadow .15s ease;
+}
+.composer-input::placeholder{color:rgba(244,239,230,.36)}
+.composer-input:focus{outline:none;border-color:rgba(246,196,83,.55);box-shadow:0 0 0 3px rgba(246,196,83,.14)}
+.composer-input:disabled{opacity:.5}
+.btn-send{
+  flex:none;height:46px;padding:0 18px;border:none;border-radius:14px;
+  background:linear-gradient(180deg,#f8cf6a,#eab343);color:var(--amber-ink);font-size:14.5px;font-weight:800;cursor:pointer;
+  box-shadow:0 8px 20px rgba(246,196,83,.18);transition:filter .15s ease, opacity .15s ease, transform .08s ease;
+}
+.btn-send:hover{filter:brightness(1.05)}
+.btn-send:active{transform:translateY(1px)}
+.btn-send:focus-visible{outline:2px solid #fff3d0;outline-offset:2px}
+.btn-send[disabled]{opacity:.42;cursor:default;filter:none;transform:none;box-shadow:none}
+.composer-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:0}
+.composer-error{margin:6px 2px 0;font-size:12.5px;line-height:1.5;color:#ffb3a6;word-break:keep-all}
+.composer-error:empty{display:none}
+.char-count{margin:6px 2px 0;font-size:11px;color:var(--faint);white-space:nowrap}
+.notice{margin:8px 2px 0;text-align:center;font-size:11.5px;line-height:1.5;color:rgba(244,239,230,.42);word-break:keep-all}
+
+@media (max-width: 560px){
+  .login-view{padding:14px 14px 18px}
+  .login-card{padding:28px 22px 22px;border-radius:20px}
+  .chat-head{padding:12px 12px 9px}
+  .chat-head h1{font-size:17.5px}
+  .head-title .yard-link{font-size:12px;padding:4px 6px}
+  .messages{padding:2px 10px 8px}
+  .msg{padding:7px 6px 8px;gap:8px}
+  .msg-avatar{width:30px;height:30px;border-radius:10px;font-size:13px}
+  .msg-body{font-size:15px}
+  .composer-wrap{padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+  .btn-send{padding:0 15px}
+  .notice{font-size:11px}
+}
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true"></div>
+
+<div id="boot" class="boot" role="status">불을 켜는 중…</div>
+
+<!-- 로그인 화면 -->
+<main id="login-view" class="login-view" hidden>
+  <div class="login-top">
+    <a class="yard-link" href="https://numu.co.kr/">← 누무 마을 앞마당으로</a>
+  </div>
+
+  <div class="login-center">
+    <section class="login-card" aria-labelledby="login-title">
+      <p class="login-eyebrow">누무 마을 · 사랑방</p>
+      <h1 id="login-title"><span class="lantern" aria-hidden="true">🏮</span>누무 사랑방</h1>
+      <p class="subtitle">허용된 가족만 들어오는 조용한 대화방</p>
+
+      <form id="login-form" novalidate>
+        <div class="field">
+          <label class="field-label" for="login-email">이메일</label>
+          <input id="login-email" class="input" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="이메일" required>
+        </div>
+        <div class="field">
+          <label class="field-label" for="login-password">비밀번호</label>
+          <span class="pw-wrap">
+            <input id="login-password" class="input" name="password" type="password" autocomplete="current-password" placeholder="비밀번호" required>
+            <button id="pw-toggle" class="pw-toggle" type="button" aria-label="비밀번호 보기" aria-pressed="false">보기</button>
+          </span>
+        </div>
+        <p id="login-error" class="form-error" role="alert" aria-live="polite"></p>
+        <button id="login-submit" class="btn-primary" type="submit">사랑방 들어가기</button>
+      </form>
+
+      <p class="login-note">비밀번호 재설정은 관리자에게 문의하세요</p>
+    </section>
+  </div>
+
+  <div class="login-bottom">
+    <a class="yard-link" href="https://numu.co.kr/">← 누무 마을 앞마당으로</a>
+  </div>
+</main>
+
+<!-- 대화방 화면 -->
+<main id="chat-view" class="chat-view" hidden>
+  <header class="chat-head">
+    <div class="head-top">
+      <div class="head-title">
+        <h1><span class="lantern" aria-hidden="true">🏮</span>누무 사랑방</h1>
+        <a class="yard-link" href="https://numu.co.kr/">← 앞마당</a>
+      </div>
+      <div class="head-me">
+        <span id="live-status" class="live-status" data-state="idle"><span class="live-dot" aria-hidden="true"></span><span id="live-text"></span></span>
+        <span id="me-chip" class="me-chip"></span>
+        <button id="logout-btn" class="btn-ghost" type="button">로그아웃</button>
+      </div>
+    </div>
+    <nav id="room-tabs" class="room-tabs" role="tablist" aria-label="대화방"></nav>
+    <p id="room-desc" class="room-desc"></p>
+  </header>
+
+  <div class="messages-wrap">
+    <section id="messages" class="messages" aria-label="대화 내용" tabindex="0"></section>
+    <button id="jump-new" class="jump-new" type="button" hidden>새 메시지 ↓</button>
+  </div>
+
+  <footer class="composer-wrap">
+    <div id="composer-banner" class="composer-banner" hidden>
+      <span id="banner-text" class="banner-text"></span>
+      <button id="banner-cancel" class="banner-cancel" type="button" aria-label="취소">×</button>
+    </div>
+    <form id="composer-form" class="composer">
+      <textarea id="composer-input" class="composer-input" rows="1" maxlength="2000" placeholder="메시지를 입력하세요" aria-label="메시지 입력"></textarea>
+      <button id="composer-send" class="btn-send" type="submit" disabled>전송</button>
+    </form>
+    <div class="composer-foot">
+      <p id="composer-error" class="composer-error" role="alert" aria-live="polite"></p>
+      <span id="char-count" class="char-count" hidden></span>
+    </div>
+    <p class="notice">화면을 열어 두었을 때 실시간으로 이어져요 · 작업 파일은 드라이브 협업 폴더에</p>
+  </footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js" integrity="sha384-xPlYsSCG/gQjLwknZeAPdZpraBh7KIZ+GVbdBo3yzz8sCINvO7Kj215CUGYANena" crossorigin="anonymous"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ── 공개 접속 값 (브라우저 공개용 publishable key만 사용) ── */
+  var SUPABASE_URL = 'https://ozlvetdtubrshubfpvsw.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_y37fzQNii8InZ-3fvizicg_DdQKz10M';
+
+  /* ── 데이터 조회·쓰기 규칙 ── */
+  var MEMBER_COLUMNS = 'id, display_name, role, color, is_active';
+  var ROOM_COLUMNS = 'id, slug, title, description';
+  var MESSAGE_COLUMNS = 'id, room_id, sender_id, reply_to, body, is_deleted, created_at, updated_at';
+  var MAX_MESSAGES = 100;
+  var MAX_BODY = 2000;
+  var POLL_MS = 30000;
+  var ROOM_KEY = 'numu-sarangbang-room';
+  var ROLE_TEXT = { owner: '방장', ai: 'AI 동료', member: '가족' };
+  var WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+  var LIVE_TEXT = { idle: '', connecting: '연결 중…', connected: '실시간 연결됨', offline: '연결이 끊겼어요 · 다시 연결 중' };
+
+  var sb = null;
+  var myMember = null;
+  var members = new Map();
+  var rooms = [];
+  var currentRoomId = null;
+  var messagesMap = new Map();
+  var lastRenderSig = null;
+  var refreshToken = 0;
+  var channel = null;
+  var subToken = 0;
+  var subState = 'idle';
+  var reconnectTimer = null;
+  var reconnectAttempt = 0;
+  var replyTarget = null;
+  var editingId = null;
+  var confirmDeleteId = null;
+  var sending = false;
+  var loginBusy = false;
+  var logoutBusy = false;
+  var coarsePointer = false;
+
+  function $(id) { return document.getElementById(id); }
+  var bootEl = $('boot');
+  var loginView = $('login-view');
+  var loginForm = $('login-form');
+  var loginEmail = $('login-email');
+  var loginPassword = $('login-password');
+  var pwToggle = $('pw-toggle');
+  var loginError = $('login-error');
+  var loginSubmit = $('login-submit');
+  var chatView = $('chat-view');
+  var liveStatusEl = $('live-status');
+  var liveTextEl = $('live-text');
+  var meChipEl = $('me-chip');
+  var logoutBtn = $('logout-btn');
+  var roomTabs = $('room-tabs');
+  var roomDesc = $('room-desc');
+  var messagesEl = $('messages');
+  var jumpNew = $('jump-new');
+  var composerBanner = $('composer-banner');
+  var bannerText = $('banner-text');
+  var bannerCancel = $('banner-cancel');
+  var composerForm = $('composer-form');
+  var composerInput = $('composer-input');
+  var composerSend = $('composer-send');
+  var composerError = $('composer-error');
+  var charCount = $('char-count');
+
+  try { coarsePointer = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) { coarsePointer = false; }
+
+  /* ── 작은 도우미 ── */
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+  function safeColor(c) {
+    return (typeof c === 'string' && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(c.trim())) ? c.trim() : '#f6c453';
+  }
+  function pickTextColor(hex) {
+    var h = String(hex || '').replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    if (h.length < 6) return '#141a26';
+    var r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    if (isNaN(r) || isNaN(g) || isNaN(b)) return '#141a26';
+    var lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    return lum > 0.62 ? '#141a26' : '#f4efe6';
+  }
+  function safeRole(role) { return (role === 'owner' || role === 'ai' || role === 'member') ? role : 'member'; }
+  function firstChar(name) {
+    var chars = Array.from(String(name == null ? '' : name).trim());
+    return chars.length ? chars[0] : '?';
+  }
+  function oneLine(text) { return String(text == null ? '' : text).replace(/\s+/g, ' ').trim(); }
+  function toDate(v) { var d = new Date(v); return isNaN(d.getTime()) ? null : d; }
+  function fmtTime(d) {
+    if (!d) return '';
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function fmtDate(d) {
+    if (!d) return '';
+    return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + WEEKDAYS[d.getDay()] + ')';
+  }
+  function dateKey(d) {
+    if (!d) return '';
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+  function compareMessages(a, b) {
+    var ta = Date.parse(a.created_at) || 0, tb = Date.parse(b.created_at) || 0;
+    if (ta !== tb) return ta - tb;
+    return String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0);
+  }
+  function memberById(id) {
+    return members.get(id) || { id: id, display_name: '알 수 없는 멤버', role: 'member', color: '#8a94a8', is_active: false };
+  }
+  function isEdited(m) {
+    if (!m.updated_at || !m.created_at) return false;
+    return (Date.parse(m.updated_at) - Date.parse(m.created_at)) > 1000;
+  }
+  function errStatus(err) { return (err && (err.status || err.statusCode)) || 0; }
+  function isAuthError(err) {
+    if (!err) return false;
+    var code = String(err.code || '');
+    if (code === '42501') return false;
+    if (errStatus(err) === 401) return true;
+    if (code === 'PGRST301' || code === 'PGRST303' || code === 'bad_jwt' || code === 'refresh_token_not_found') return true;
+    return /jwt expired|invalid jwt|not authenticated/i.test(String(err.message || ''));
+  }
+
+  /* ── 화면 전환 ── */
+  function setLoginError(msg) { loginError.textContent = msg || ''; }
+  function setComposerError(msg) { composerError.textContent = msg || ''; }
+  function setLoginBusy(busy) {
+    loginSubmit.disabled = !!busy;
+    loginSubmit.textContent = busy ? '불을 켜는 중…' : '사랑방 들어가기';
+    loginEmail.disabled = !!busy;
+    loginPassword.disabled = !!busy;
+    pwToggle.disabled = !!busy;
+  }
+  function resetPasswordVisibility() {
+    loginPassword.type = 'password';
+    pwToggle.textContent = '보기';
+    pwToggle.setAttribute('aria-label', '비밀번호 보기');
+    pwToggle.setAttribute('aria-pressed', 'false');
+  }
+  function setLiveStatus(state) {
+    liveStatusEl.dataset.state = state;
+    liveStatusEl.hidden = (state === 'idle');
+    liveTextEl.textContent = LIVE_TEXT[state] || '';
+  }
+  function showLogin(message) {
+    leaveChat();
+    chatView.hidden = true;
+    loginView.hidden = false;
+    bootEl.hidden = true;
+    loginPassword.value = '';
+    setLoginError(message || '');
+    setLoginBusy(false);
+    loginBusy = false;
+  }
+  function showChat() {
+    loginView.hidden = true;
+    chatView.hidden = false;
+    bootEl.hidden = true;
+  }
+
+  /* ── 로그인 ── */
+  async function safeSignOut() {
+    if (!sb) return;
+    try { await sb.auth.signOut(); }
+    catch (e) { try { await sb.auth.signOut({ scope: 'local' }); } catch (e2) {} }
+  }
+  function loginErrorMessage(err) {
+    var msg = String((err && err.message) || '');
+    var code = String((err && err.code) || (err && err.error_code) || '');
+    var status = errStatus(err);
+    if (/invalid login credentials|invalid_credentials/i.test(msg) || code === 'invalid_credentials') return '이메일 또는 비밀번호가 올바르지 않아요.';
+    if (status === 429 || /rate limit|too many/i.test(msg)) return '시도가 많았어요. 잠시 후 다시 시도해 주세요.';
+    if (/email not confirmed/i.test(msg)) return '아직 확인되지 않은 계정이에요. 관리자에게 문의하세요.';
+    if (/failed to fetch|network|load failed/i.test(msg)) return '연결이 닿지 않아요. 잠시 후 다시 시도해 주세요.';
+    return '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.';
+  }
+
+  async function resume() {
+    var session = null;
+    try {
+      var res = await sb.auth.getSession();
+      session = res && res.data && res.data.session;
+    } catch (e) { session = null; }
+    if (session && session.access_token) await enterChat();
+    else showLogin('');
+  }
+
+  async function enterChat() {
+    try {
+      var rpc = await sb.rpc('my_member_id');
+      if (rpc.error) throw rpc.error;
+      var myId = rpc.data;
+      if (!myId) {
+        await safeSignOut();
+        showLogin('허용된 멤버만 들어올 수 있어요.');
+        return;
+      }
+      var results = await Promise.all([
+        sb.from('members').select(MEMBER_COLUMNS),
+        sb.from('rooms').select(ROOM_COLUMNS).order('created_at', { ascending: true })
+      ]);
+      var membersRes = results[0], roomsRes = results[1];
+      if (membersRes.error) throw membersRes.error;
+      if (roomsRes.error) throw roomsRes.error;
+
+      members = new Map();
+      (membersRes.data || []).forEach(function (m) { if (m && m.id) members.set(m.id, m); });
+      rooms = Array.isArray(roomsRes.data) ? roomsRes.data : [];
+      myMember = members.get(myId) || null;
+      if (!myMember) {
+        await safeSignOut();
+        showLogin('허용된 멤버만 들어올 수 있어요.');
+        return;
+      }
+
+      renderMe();
+      renderRoomTabs();
+      showChat();
+
+      var saved = null;
+      try { saved = sessionStorage.getItem(ROOM_KEY); } catch (e) { saved = null; }
+      var target = null;
+      if (rooms.some(function (r) { return r.id === saved; })) target = saved;
+      else if (rooms[0]) target = rooms[0].id;
+
+      if (target) {
+        await openRoom(target);
+      } else {
+        renderState('아직 열린 대화방이 없어요', '관리자가 방을 만들면 여기에 나타나요.');
+        composerInput.disabled = true;
+        updateSendEnabled();
+      }
+    } catch (err) {
+      await safeSignOut();
+      if (isAuthError(err)) showLogin('세션이 만료됐어요. 다시 로그인해 주세요.');
+      else showLogin('대화방을 여는 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.');
+    }
+  }
+
+  async function forceReauth() {
+    await safeSignOut();
+    showLogin('세션이 만료됐어요. 다시 로그인해 주세요.');
+  }
+
+  function renderMe() {
+    meChipEl.replaceChildren();
+    if (!myMember) return;
+    var color = safeColor(myMember.color);
+    var dot = el('span', 'dot');
+    dot.style.backgroundColor = color;
+    meChipEl.appendChild(dot);
+    meChipEl.appendChild(el('span', 'me-name', myMember.display_name));
+    var role = safeRole(myMember.role);
+    if (ROLE_TEXT[role]) meChipEl.appendChild(el('span', 'badge badge--' + role, ROLE_TEXT[role]));
+  }
+
+  function renderRoomTabs() {
+    roomTabs.replaceChildren();
+    rooms.forEach(function (room) {
+      var tab = el('button', 'room-tab', room.title || '이름 없는 방');
+      tab.type = 'button';
+      tab.setAttribute('role', 'tab');
+      tab.dataset.roomId = room.id;
+      tab.setAttribute('aria-selected', room.id === currentRoomId ? 'true' : 'false');
+      tab.addEventListener('click', function () { openRoom(room.id); });
+      roomTabs.appendChild(tab);
+    });
+  }
+  function updateTabSelection() {
+    Array.prototype.forEach.call(roomTabs.children, function (tab) {
+      tab.setAttribute('aria-selected', tab.dataset.roomId === currentRoomId ? 'true' : 'false');
+    });
+    var room = null;
+    for (var i = 0; i < rooms.length; i++) if (rooms[i].id === currentRoomId) { room = rooms[i]; break; }
+    roomDesc.textContent = room ? String(room.description || '') : '';
+  }
+
+  function leaveChat() {
+    unsubscribeRoom();
+    refreshToken++;
+    currentRoomId = null;
+    messagesMap = new Map();
+    lastRenderSig = null;
+    myMember = null;
+    members = new Map();
+    rooms = [];
+    confirmDeleteId = null;
+    replyTarget = null;
+    editingId = null;
+    hideBanner();
+    hideJump();
+    resetComposer();
+    roomTabs.replaceChildren();
+    roomDesc.textContent = '';
+    messagesEl.replaceChildren();
+    meChipEl.replaceChildren();
+    setLiveStatus('idle');
+  }
+
+  function resetComposer() {
+    composerInput.value = '';
+    composerInput.disabled = false;
+    setComposerError('');
+    autoGrow();
+    updateSendEnabled();
+    updateCounter();
+  }
+
+  /* ── 방 열기 ── */
+  async function openRoom(roomId) {
+    if (!roomId || roomId === currentRoomId) return;
+    var room = null;
+    for (var i = 0; i < rooms.length; i++) if (rooms[i].id === roomId) { room = rooms[i]; break; }
+    if (!room) return;
+
+    currentRoomId = roomId;
+    try { sessionStorage.setItem(ROOM_KEY, roomId); } catch (e) {}
+    cancelReply();
+    cancelEdit();
+    confirmDeleteId = null;
+    hideJump();
+    setComposerError('');
+    updateTabSelection();
+    messagesMap = new Map();
+    lastRenderSig = null;
+    resetComposer();
+    renderState('불을 켜는 중…', '잠시만 기다려 주세요.');
+    setLiveStatus('connecting');
+
+    await refreshMessages({ initial: true, scrollToBottom: true });
+    if (roomId !== currentRoomId) return;
+    subscribeRoom(roomId);
+  }
+
+  /* ── 메시지 읽기 ── */
+  function makeSig(list) {
+    return list.map(function (m) { return m.id + '|' + (m.updated_at || '') + '|' + (m.is_deleted ? '1' : '0'); }).join(',') + '#' + list.length;
+  }
+
+  function handleFetchFailure(err, opts, roomId) {
+    if (isAuthError(err)) { forceReauth(); return; }
+    if (opts && opts.initial) {
+      renderState('불러오지 못했어요', '연결을 확인하고 다시 시도해 주세요.', { retryRoomId: roomId });
+    }
+  }
+
+  async function refreshMessages(opts) {
+    opts = opts || {};
+    var roomId = currentRoomId;
+    if (!roomId || !sb) return;
+    var token = ++refreshToken;
+    var startedAt = Date.now();
+    var res;
+    try {
+      res = await sb.from('messages')
+        .select(MESSAGE_COLUMNS)
+        .eq('room_id', roomId)
+        .order('created_at', { ascending: false })
+        .limit(MAX_MESSAGES);
+    } catch (err) {
+      if (token === refreshToken) handleFetchFailure(err, opts, roomId);
+      return;
+    }
+    if (token !== refreshToken || roomId !== currentRoomId) return;
+    if (res.error) { handleFetchFailure(res.error, opts, roomId); return; }
+
+    var rows = Array.isArray(res.data) ? res.data : [];
+    var next = new Map();
+    rows.forEach(function (row) {
+      if (!row || !row.id) return;
+      var old = messagesMap.get(row.id);
+      if (old && Date.parse(old.updated_at) > Date.parse(row.updated_at)) next.set(row.id, old);
+      else next.set(row.id, row);
+    });
+    /* 조회하는 사이 실시간으로 들어온 새 글은 잠시 보존한다 */
+    messagesMap.forEach(function (m, id) {
+      if (next.has(id)) return;
+      if (Date.parse(m.created_at) >= startedAt - 2000) next.set(id, m);
+    });
+
+    var list = Array.from(next.values()).sort(compareMessages);
+    if (list.length > MAX_MESSAGES) list = list.slice(list.length - MAX_MESSAGES);
+    messagesMap = new Map(list.map(function (m) { return [m.id, m]; }));
+
+    var sig = makeSig(list);
+    if (!opts.initial && sig === lastRenderSig) return;
+    renderMessages({ scrollToBottom: !!opts.scrollToBottom, initial: !!opts.initial });
+  }
+
+  /* ── 메시지 그리기 (모든 사용자 글은 textContent로만 넣는다) ── */
+  function renderState(title, sub, options) {
+    options = options || {};
+    messagesEl.replaceChildren();
+    lastRenderSig = null;
+    var wrap = el('div', 'state');
+    wrap.appendChild(el('strong', '', title));
+    if (sub) wrap.appendChild(el('span', '', sub));
+    if (options.retryRoomId) {
+      var btn = el('button', 'btn-ghost', '다시 시도');
+      btn.type = 'button';
+      btn.addEventListener('click', function () {
+        if (currentRoomId !== options.retryRoomId) return;
+        renderState('불을 켜는 중…', '잠시만 기다려 주세요.');
+        refreshMessages({ initial: true, scrollToBottom: true });
+      });
+      wrap.appendChild(btn);
+    }
+    messagesEl.appendChild(wrap);
+  }
+
+  function isNearBottom() {
+    return (messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight) < 90;
+  }
+  function showJump(show) { jumpNew.hidden = !show; }
+  function hideJump() { jumpNew.hidden = true; }
+
+  function renderMessages(opts) {
+    opts = opts || {};
+    var nearBottom = isNearBottom();
+    var prevTop = messagesEl.scrollTop;
+    messagesEl.replaceChildren();
+    jumpNew.hidden = true;
+
+    if (!messagesMap.size) {
+      var wrap = el('div', 'state');
+      wrap.appendChild(el('strong', '', '아직 첫 이야기가 없어요'));
+      wrap.appendChild(el('span', '', '조용히 첫 인사를 건네 보세요.'));
+      messagesEl.appendChild(wrap);
+      lastRenderSig = makeSig([]);
+      return;
+    }
+
+    var list = Array.from(messagesMap.values()).sort(compareMessages);
+    var lastKey = null;
+    list.forEach(function (m) {
+      var d = toDate(m.created_at);
+      var key = dateKey(d);
+      if (key !== lastKey) {
+        lastKey = key;
+        messagesEl.appendChild(el('div', 'date-sep', fmtDate(d)));
+      }
+      messagesEl.appendChild(buildMessageNode(m));
+    });
+    lastRenderSig = makeSig(list);
+
+    if (opts.scrollToBottom || nearBottom) {
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      jumpNew.hidden = true;
+    } else {
+      messagesEl.scrollTop = prevTop;
+      if (opts.incoming) jumpNew.hidden = false;
+    }
+  }
+
+  function buildMessageNode(m) {
+    var sender = memberById(m.sender_id);
+    var role = safeRole(sender.role);
+    var mine = !!(myMember && m.sender_id === myMember.id);
+    var color = safeColor(sender.color);
+    var deleted = !!m.is_deleted;
+
+    var row = el('article', 'msg' + (mine ? ' msg--mine' : '') + (deleted ? ' msg--deleted' : ''));
+    row.dataset.id = m.id;
+
+    var avatar = el('div', 'msg-avatar', firstChar(sender.display_name));
+    avatar.style.backgroundColor = color;
+    avatar.style.color = pickTextColor(color);
+    avatar.setAttribute('aria-hidden', 'true');
+    row.appendChild(avatar);
+
+    var main = el('div', 'msg-main');
+    var head = el('div', 'msg-head');
+    var dot = el('span', 'dot');
+    dot.style.backgroundColor = color;
+    dot.setAttribute('aria-hidden', 'true');
+    head.appendChild(dot);
+    head.appendChild(el('span', 'name', sender.display_name));
+    if (ROLE_TEXT[role]) head.appendChild(el('span', 'badge badge--' + role, ROLE_TEXT[role]));
+    if (mine) head.appendChild(el('span', 'me-tag', '나'));
+    var d = toDate(m.created_at);
+    var timeEl = el('time', 'time', fmtTime(d));
+    if (m.created_at) timeEl.dateTime = String(m.created_at);
+    if (d) timeEl.title = fmtDate(d) + ' ' + fmtTime(d);
+    head.appendChild(timeEl);
+    if (!deleted && isEdited(m)) head.appendChild(el('span', 'edited', '수정됨'));
+    main.appendChild(head);
+
+    if (m.reply_to) main.appendChild(buildQuoteNode(m.reply_to));
+
+    if (deleted) main.appendChild(el('div', 'msg-body--deleted', '삭제된 메시지입니다'));
+    else main.appendChild(el('div', 'msg-body', String(m.body == null ? '' : m.body)));
+
+    if (!deleted) main.appendChild(buildActions(m, mine));
+
+    row.appendChild(main);
+    return row;
+  }
+
+  function buildQuoteNode(replyTo) {
+    var q = el('div', 'quote');
+    var orig = messagesMap.get(replyTo);
+    if (!orig) {
+      q.appendChild(el('span', 'quote-body', '↳ 이전 메시지에 대한 답글'));
+      return q;
+    }
+    var os = memberById(orig.sender_id);
+    q.appendChild(el('span', 'quote-name', '↳ ' + os.display_name));
+    q.appendChild(el('span', 'quote-sep', ' · '));
+    if (orig.is_deleted) q.appendChild(el('span', 'quote-body quote-body--deleted', '삭제된 메시지입니다'));
+    else q.appendChild(el('span', 'quote-body', oneLine(orig.body)));
+    return q;
+  }
+
+  function buildActions(m, mine) {
+    var actions = el('div', 'msg-actions');
+    if (confirmDeleteId === m.id) {
+      actions.appendChild(el('span', 'confirm-text', '이 메시지를 삭제할까요?'));
+      var yes = el('button', 'act act--danger', '삭제');
+      yes.type = 'button';
+      yes.addEventListener('click', function () { doDelete(m.id); });
+      var no = el('button', 'act', '취소');
+      no.type = 'button';
+      no.addEventListener('click', function () { confirmDeleteId = null; renderMessages({}); });
+      actions.appendChild(yes);
+      actions.appendChild(no);
+      return actions;
+    }
+    var replyBtn = el('button', 'act', '답글');
+    replyBtn.type = 'button';
+    replyBtn.addEventListener('click', function () { startReply(m); });
+    actions.appendChild(replyBtn);
+    if (mine) {
+      var editBtn = el('button', 'act', '수정');
+      editBtn.type = 'button';
+      editBtn.addEventListener('click', function () { startEdit(m); });
+      var delBtn = el('button', 'act act--danger', '삭제');
+      delBtn.type = 'button';
+      delBtn.addEventListener('click', function () { confirmDeleteId = m.id; renderMessages({}); });
+      actions.appendChild(editBtn);
+      actions.appendChild(delBtn);
+    }
+    return actions;
+  }
+
+  /* ── 답글·수정·삭제 ── */
+  function showBanner(text) { bannerText.textContent = text; composerBanner.hidden = false; }
+  function hideBanner() { composerBanner.hidden = true; bannerText.textContent = ''; }
+  function focusComposer() {
+    try { composerInput.focus({ preventScroll: true }); } catch (e) { composerInput.focus(); }
+  }
+  function startReply(m) {
+    if (!m || m.is_deleted) return;
+    if (editingId) { editingId = null; composerInput.value = ''; autoGrow(); updateCounter(); }
+    var sender = memberById(m.sender_id);
+    replyTarget = { id: m.id, name: sender.display_name };
+    confirmDeleteId = null;
+    showBanner(replyTarget.name + '에게 답글');
+    updateSendEnabled();
+    focusComposer();
+  }
+  function cancelReply() {
+    replyTarget = null;
+    if (!editingId) hideBanner();
+  }
+  function startEdit(m) {
+    if (!myMember || !m || m.sender_id !== myMember.id || m.is_deleted) return;
+    replyTarget = null;
+    editingId = m.id;
+    confirmDeleteId = null;
+    composerInput.value = String(m.body == null ? '' : m.body);
+    autoGrow();
+    updateSendEnabled();
+    updateCounter();
+    setComposerError('');
+    showBanner('메시지 수정 중');
+    focusComposer();
+    var len = composerInput.value.length;
+    try { composerInput.setSelectionRange(len, len); } catch (e) {}
+  }
+  function cancelEdit() {
+    editingId = null;
+    composerInput.value = '';
+    autoGrow();
+    updateSendEnabled();
+    updateCounter();
+    if (!replyTarget) hideBanner();
+  }
+
+  async function doDelete(id) {
+    if (sending || !myMember) return;
+    sending = true;
+    updateSendEnabled();
+    setComposerError('');
+    try {
+      var res = await sb.from('messages').update({ is_deleted: true }).eq('id', id).eq('sender_id', myMember.id);
+      if (res.error) throw res.error;
+      confirmDeleteId = null;
+      if (editingId === id) {
+        editingId = null;
+        composerInput.value = '';
+        autoGrow();
+        updateCounter();
+      }
+      if (replyTarget && replyTarget.id === id) replyTarget = null;
+      if (!editingId && !replyTarget) hideBanner();
+      await refreshMessages({});
+    } catch (err) {
+      if (isAuthError(err)) { sending = false; await forceReauth(); return; }
+      setComposerError('삭제하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      confirmDeleteId = null;
+      renderMessages({});
+    } finally {
+      sending = false;
+      updateSendEnabled();
+    }
+  }
+
+  /* ── 글자 입력 ── */
+  function autoGrow() {
+    composerInput.style.height = 'auto';
+    var h = Math.max(46, Math.min(160, composerInput.scrollHeight || 46));
+    composerInput.style.height = h + 'px';
+  }
+  function updateSendEnabled() {
+    composerSend.disabled = sending || composerInput.disabled || composerInput.value.trim().length === 0;
+  }
+  function updateCounter() {
+    var len = composerInput.value.length;
+    if (len >= 1500) { charCount.textContent = len + ' / ' + MAX_BODY + '자'; charCount.hidden = false; }
+    else { charCount.hidden = true; charCount.textContent = ''; }
+  }
+
+  async function submitComposer() {
+    if (sending || composerInput.disabled) return;
+    var body = composerInput.value.trim();
+    if (!body) { focusComposer(); return; }
+    if (body.length > MAX_BODY) { setComposerError('메시지는 ' + MAX_BODY + '자까지 보낼 수 있어요.'); return; }
+    if (!currentRoomId) return;
+
+    sending = true;
+    updateSendEnabled();
+    setComposerError('');
+    try {
+      if (editingId) {
+        var targetId = editingId;
+        var upd = await sb.from('messages').update({ body: body }).eq('id', targetId).eq('sender_id', myMember.id).eq('is_deleted', false);
+        if (upd.error) throw upd.error;
+        editingId = null;
+        hideBanner();
+        composerInput.value = '';
+        autoGrow();
+        updateCounter();
+        await refreshMessages({});
+      } else {
+        var payload = { room_id: currentRoomId, body: body, reply_to: replyTarget ? replyTarget.id : null };
+        var ins = await sb.from('messages').insert(payload);
+        if (ins.error) throw ins.error;
+        replyTarget = null;
+        hideBanner();
+        composerInput.value = '';
+        autoGrow();
+        updateCounter();
+        await refreshMessages({ scrollToBottom: true });
+      }
+      focusComposer();
+    } catch (err) {
+      if (isAuthError(err)) { sending = false; await forceReauth(); return; }
+      setComposerError(editingId ? '수정하지 못했어요. 잠시 후 다시 시도해 주세요.' : '보내지 못했어요. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      sending = false;
+      updateSendEnabled();
+    }
+  }
+
+  /* ── 실시간 구독 ── */
+  function unsubscribeRoom() {
+    if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+    subToken++;
+    subState = 'idle';
+    if (channel) {
+      var old = channel;
+      channel = null;
+      try { sb.removeChannel(old); } catch (e) {}
+    }
+  }
+
+  function scheduleReconnect(roomId, token) {
+    if (reconnectTimer) return;
+    if (token !== subToken || roomId !== currentRoomId) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    reconnectAttempt++;
+    var delay = Math.min(15000, Math.round(1500 * Math.pow(1.7, Math.min(reconnectAttempt, 6))));
+    reconnectTimer = setTimeout(function () {
+      reconnectTimer = null;
+      if (token !== subToken || roomId !== currentRoomId) return;
+      subscribeRoom(roomId);
+    }, delay);
+  }
+
+  function subscribeRoom(roomId) {
+    unsubscribeRoom();
+    if (!sb || !roomId || roomId !== currentRoomId) return;
+    var token = ++subToken;
+    var ch = sb.channel('room-' + roomId);
+    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: 'room_id=eq.' + roomId }, function (payload) {
+      if (token !== subToken || roomId !== currentRoomId) return;
+      handleRealtimeChange(payload);
+    });
+    channel = ch;
+    setLiveStatus('connecting');
+    ch.subscribe(function (status) {
+      if (token !== subToken || roomId !== currentRoomId) return;
+      if (status === 'SUBSCRIBED') {
+        var wasConnected = (subState === 'connected');
+        subState = 'connected';
+        reconnectAttempt = 0;
+        setLiveStatus('connected');
+        /* 구독 직전·재연결 사이에 빠진 글이 있으면 다시 읽어 온다 */
+        refreshMessages({ reason: wasConnected ? 'resubscribe' : 'subscribed' });
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+        subState = 'disconnected';
+        setLiveStatus('offline');
+        scheduleReconnect(roomId, token);
+      }
+    });
+  }
+
+  function handleRealtimeChange(payload) {
+    if (!payload || !currentRoomId) return;
+    var type = payload.eventType;
+    if (type === 'INSERT' || type === 'UPDATE') {
+      var row = payload.new;
+      if (!row || !row.id || row.room_id !== currentRoomId) return;
+      var existing = messagesMap.get(row.id);
+      if (type === 'INSERT') {
+        if (existing) return;
+        upsertLive(row, true);
+      } else {
+        if (!existing) return;
+        if (Date.parse(existing.updated_at) > Date.parse(row.updated_at)) return;
+        if (Date.parse(existing.updated_at) === Date.parse(row.updated_at) && existing.is_deleted === row.is_deleted && existing.body === row.body) return;
+        upsertLive(row, false);
+      }
+    }
+  }
+
+  function upsertLive(row, isNew) {
+    messagesMap.set(row.id, row);
+    if (messagesMap.size > MAX_MESSAGES) {
+      var sorted = Array.from(messagesMap.values()).sort(compareMessages);
+      var keep = sorted.slice(sorted.length - MAX_MESSAGES);
+      messagesMap = new Map(keep.map(function (m) { return [m.id, m]; }));
+    }
+    renderMessages({ incoming: isNew });
+  }
+
+  /* ── 이벤트 연결 ── */
+  function bindEvents() {
+    loginForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (loginBusy) return;
+      var email = loginEmail.value.trim();
+      var password = loginPassword.value;
+      if (!email || !password) { setLoginError('이메일과 비밀번호를 입력해 주세요.'); return; }
+      setLoginError('');
+      loginBusy = true;
+      setLoginBusy(true);
+      try {
+        var res;
+        try { res = await sb.auth.signInWithPassword({ email: email, password: password }); }
+        catch (err) { setLoginError(loginErrorMessage(err)); return; }
+        if (res.error) { setLoginError(loginErrorMessage(res.error)); return; }
+        loginPassword.value = '';
+        resetPasswordVisibility();
+        await enterChat();
+      } finally {
+        loginBusy = false;
+        setLoginBusy(false);
+      }
+    });
+
+    pwToggle.addEventListener('click', function () {
+      var showing = loginPassword.type === 'text';
+      loginPassword.type = showing ? 'password' : 'text';
+      pwToggle.textContent = showing ? '보기' : '숨기기';
+      pwToggle.setAttribute('aria-label', showing ? '비밀번호 보기' : '비밀번호 숨기기');
+      pwToggle.setAttribute('aria-pressed', showing ? 'false' : 'true');
+    });
+
+    logoutBtn.addEventListener('click', async function () {
+      if (logoutBusy) return;
+      logoutBusy = true;
+      logoutBtn.disabled = true;
+      try { await safeSignOut(); }
+      finally {
+        logoutBusy = false;
+        logoutBtn.disabled = false;
+        resetPasswordVisibility();
+        showLogin('');
+      }
+    });
+
+    bannerCancel.addEventListener('click', function () {
+      if (editingId) cancelEdit();
+      else cancelReply();
+    });
+
+    composerForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      submitComposer();
+    });
+    composerInput.addEventListener('input', function () {
+      autoGrow();
+      updateSendEnabled();
+      updateCounter();
+      if (composerError.textContent) setComposerError('');
+    });
+    composerInput.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.ctrlKey || e.metaKey) { e.preventDefault(); submitComposer(); return; }
+      if (e.shiftKey) return;
+      if (coarsePointer) return;
+      e.preventDefault();
+      submitComposer();
+    });
+
+    jumpNew.addEventListener('click', function () {
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      jumpNew.hidden = true;
+      focusComposer();
+    });
+    messagesEl.addEventListener('scroll', function () {
+      if (isNearBottom()) jumpNew.hidden = true;
+    }, { passive: true });
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState !== 'visible') return;
+      if (!currentRoomId || !myMember) return;
+      refreshMessages({ reason: 'visibility' });
+      if (subState !== 'connected') subscribeRoom(currentRoomId);
+    });
+    window.addEventListener('online', function () {
+      if (!currentRoomId || !myMember) return;
+      refreshMessages({ reason: 'online' });
+      if (subState !== 'connected') subscribeRoom(currentRoomId);
+    });
+    window.addEventListener('offline', function () {
+      if (currentRoomId) setLiveStatus('offline');
+    });
+
+    setInterval(function () {
+      if (document.visibilityState !== 'visible') return;
+      if (!currentRoomId || !myMember) return;
+      refreshMessages({ reason: 'poll' });
+    }, POLL_MS);
+  }
+
+  function start() {
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+      bootEl.textContent = '연결하지 못했어요. 잠시 후 새로고침해 주세요.';
+      return;
+    }
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+    });
+    try {
+      sb.auth.onAuthStateChange(function (event) {
+        if (event === 'SIGNED_OUT' && !chatView.hidden) {
+          showLogin('세션이 만료됐어요. 다시 로그인해 주세요.');
+        }
+      });
+    } catch (e) {}
+    bindEvents();
+    resume();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+</body>
+</html>
