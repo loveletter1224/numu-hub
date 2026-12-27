@@ -624,7 +624,7 @@ a{color:inherit}
       if (x.id === m.id || x.is_deleted || ms(x.created_at) < ms(m.created_at)) return;
       var r = rootOf(x, s);
       if (!r || r.id !== m.id) return;
-      if ((members.get(x.sender_id) || {}).role === 'ai') { said.add(x.sender_id); n++; } else if (String(x.body).indexOf('그만') >= 0) stopped = true;
+      if ((members.get(x.sender_id) || {}).role === 'ai') { said.add(x.sender_id); n++; } else if (/(^|[^가-힣])그만($|[^가-힣]|[하해합할두둘둬])/.test(String(x.body))) stopped = true;
     });
     return { said: said, n: n, open: !stopped && !m.is_deleted && n < calledIn(m).length * Math.max(1, Math.min(3, Math.floor(12 / Math.max(1, calledIn(m).length)))) && Date.now() - ms(m.created_at) < 1800000 };
   }
@@ -690,6 +690,9 @@ a{color:inherit}
       try {
         var d = JSON.parse(store.get('sessionStorage', draftKey(id)) || 'null');
         if (d && typeof d.t === 'string') s.draft = { t: d.t.slice(0, MAX_BODY), r: typeof d.r === 'string' ? d.r : null, n: String(d.n || '').slice(0, 40) };
+        if (d && Array.isArray(d.q)) d.q.slice(0, 20).forEach(function (q) {
+          if (q && typeof q.b === 'string' && q.b) s.queue.push({ tmp: 'p' + (++tmpSeq), room: id, body: q.b.slice(0, MAX_BODY), reply: typeof q.r === 'string' ? q.r : null, replyName: String(q.n || '').slice(0, 40), state: 'fail', tried: true, at: String(q.t || new Date().toISOString()), after: String(q.a || '') });
+        });
       } catch (e) {}
       states.set(id, s);
     }
@@ -697,20 +700,14 @@ a{color:inherit}
   }
   function cur() { return currentRoomId ? stateOf(currentRoomId) : null; }
   function draftKey(id) { return DRAFT_KEY + (myMember ? myMember.id : '') + ':' + id; }
+  /* 쓰던 글과 아직 닿지 않은 글을 한 통씩 따로 이 탭에 남긴다 */
   function saveDraft(id) {
-    var s = stateOf(id);
-    if (s.draft.t || s.draft.r) store.set('sessionStorage', draftKey(id), JSON.stringify(s.draft));
+    var s = stateOf(id), o = { t: s.draft.t, r: s.draft.r, n: s.draft.n };
+    if (s.queue.length) o.q = s.queue.map(function (q) { return { b: q.body, r: q.reply, n: q.replyName, t: q.at, a: q.after }; });
+    if (o.t || o.r || o.q) store.set('sessionStorage', draftKey(id), JSON.stringify(o));
     else store.del('sessionStorage', draftKey(id));
   }
-  /* 아직 닿지 않은 글은 쓰던 글 앞에 붙여 이 탭에 남긴다 */
-  function keepUnsent() {
-    if (!myMember) return;
-    states.forEach(function (s, id) {
-      if (!s.queue.length) return;
-      var t = s.queue.map(function (q) { return q.body; }).concat(s.draft.t ? [s.draft.t] : []).join('\n').slice(0, MAX_BODY);
-      store.set('sessionStorage', draftKey(id), JSON.stringify({ t: t, r: s.draft.r || s.queue[0].reply, n: s.draft.n || s.queue[0].replyName }));
-    });
-  }
+  function keepUnsent() { if (myMember) states.forEach(function (s, id) { saveDraft(id); }); }
   function wipeDrafts() {
     try {
       for (var i = window.sessionStorage.length - 1; i >= 0; i--) {
@@ -1568,7 +1565,7 @@ a{color:inherit}
     states.forEach(function (s) { s.queue.forEach(function (q) { if (!found && q.state === 'wait') found = q; }); });
     return found;
   }
-  function dropFromQueue(q) { var s = stateOf(q.room); s.queue = s.queue.filter(function (x) { return x !== q; }); }
+  function dropFromQueue(q) { var s = stateOf(q.room); s.queue = s.queue.filter(function (x) { return x !== q; }); saveDraft(q.room); }
   async function pump() {
     if (sendingNow) return;
     var q = nextInQueue(), token = enterToken;
@@ -1730,8 +1727,25 @@ a{color:inherit}
     if (type === 'INSERT' && !here && !mine) setDot(row.room_id, true);
   }
   /* 화면으로 돌아왔거나 인터넷이 이어졌을 때: 글을 다시 읽고, 살아 있는 연결이면 표시도 되돌린다 */
+  /* 오래 비웠다 돌아오면 지금도 식구인지 다시 확인한다. 연결 문제라면 화면을 그대로 둔다 */
+  var awayAt = 0, AWAY_MS = 300000;
+  async function recheck() {
+    var token = enterToken;
+    try {
+      var id = must(await sb.rpc('my_member_id'));
+      if (token !== enterToken) return;
+      if (!id) { await signOutHere('허용된 멤버만 들어올 수 있어요.'); return; }
+      var list = must(await sb.from('members').select(MEMBER_COLUMNS)) || [];
+      if (token !== enterToken || !list.length) return;
+      members = new Map(list.map(function (m) { return [m.id, m]; }));
+      renderFamily(); renderAudience();
+    } catch (err) { if (token === enterToken && isAuthError(err)) forceReauth(); }
+  }
   function comeBack() {
-    if (!myMember || document.visibilityState !== 'visible') return;
+    if (document.visibilityState !== 'visible') { awayAt = awayAt || Date.now(); return; }
+    if (!myMember) return;
+    if (awayAt && Date.now() - awayAt > AWAY_MS) recheck();
+    awayAt = 0;
     var joined = channel && channel.state === 'joined' && subState === 'connected';
     if (!joined) subscribe();
     if (currentRoomId) refresh(currentRoomId, { quiet: !!joined }).then(function (ok) { if (ok && joined && subState === 'connected') setLiveStatus('connected'); });
