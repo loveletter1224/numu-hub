@@ -339,7 +339,7 @@ a{color:inherit}
 @media (max-width:359px){.lantern{display:none}#size-btn{display:none}}
 @media (max-height:480px){.room-desc,.notice,.ask-bar{display:none}.chat-head{padding-top:6px;padding-bottom:6px}.room-tabs{margin-top:4px}}
 /* ── v4: 아홉이 함께 ── */
-.btn-at{flex:none;width:44px;height:46px;border-radius:12px;border:1px solid var(--line-strong);background:rgba(244,239,230,.05);color:var(--amber-soft);font-size:19px;font-weight:700;cursor:pointer}.btn-at:hover{background:rgba(244,239,230,.11)}.btn-at:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.pick--tag{padding:0 13px;border-color:rgba(246,196,83,.42);color:#f8dfa5}.btn-at{flex:none;width:44px;height:46px;border-radius:12px;border:1px solid var(--line-strong);background:rgba(244,239,230,.05);color:var(--amber-soft);font-size:19px;font-weight:700;cursor:pointer}.btn-at:hover{background:rgba(244,239,230,.11)}.btn-at:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .mention{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:thin;overscroll-behavior-x:contain}.pick{flex:none;display:flex;align-items:center;gap:7px;height:44px;padding:0 13px 0 6px;border-radius:12px;border:1px solid var(--line-strong);background:#1d2a45;color:var(--cream);font-size:14.5px;font-weight:700;cursor:pointer}.pick.on{border-color:var(--amber);background:#2b3655}.pick .msg-avatar{width:32px;height:32px;margin:0}.pick .all{background:var(--amber);color:#1b2233;border-radius:12px;font-size:14px}
 .at{padding:1px 4px;border-radius:6px;background:rgba(169,198,255,.15);color:#c3d7ff;font-weight:700}.at--me{background:rgba(246,196,83,.2);color:#ffe2a0}
 .msg{position:relative}.msg--cont{padding-top:1px;border-top:0;border-radius:0 0 14px 14px}.msg:has(+.msg--cont){padding-bottom:0;border-bottom:0;border-radius:14px 14px 0 0}.msg--cont:has(+.msg--cont){border-radius:0}.msg--cont>.msg-avatar{height:0;min-height:0;margin-top:0;margin-bottom:0;opacity:0;overflow:hidden}.msg--cont .msg-head{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -590,9 +590,10 @@ a{color:inherit}
     if (a.created_at !== b.created_at && a.created_at && b.created_at) return a.created_at < b.created_at ? -1 : 1;
     return String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0);
   }
+  function faceNo(name) { return FACES.indexOf(String(name || '').replace(/^그램 ?/, '')); }
   function active() { return Array.from(members.values()).filter(function (m) { return m.is_active !== false; }); }
   function aiList() { return active().filter(function (m) { return m.role === 'ai'; }).sort(byFace); }
-  function byFace(a, b) { var x = FACES.indexOf(a.display_name), y = FACES.indexOf(b.display_name); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y); }
+  function byFace(a, b) { var x = faceNo(a.display_name), y = faceNo(b.display_name); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y); }
   /* 대화 도중 새 식구가 들어오면 이름을 다시 읽는다 */
   var memberAsk = 0;
   async function knowMembers(rows) {
@@ -614,20 +615,35 @@ a{color:inherit}
     if (!from || from.role !== 'owner' || m.is_deleted || t.indexOf('@') < 0) return [];
     return aiList().filter(function (a) { return t.indexOf('@' + a.display_name) >= 0 || t.indexOf('@' + ALL) >= 0; });
   }
+  function isTalk(m) { return !!m && !m.reply_to && String(m.body || '').indexOf('#대화') >= 0 && (members.get(m.sender_id) || {}).role === 'owner'; }
+  /* 글이 이어진 줄기의 첫 글(불러온 글 안에서만) */
+  function rootOf(m, s) { for (var i = 0; m && m.reply_to && i < 60; i++) m = s.msgs.get(m.reply_to) || s.refs.get(m.reply_to); return m || null; }
+  function talkState(m, s) {
+    var said = new Set(), n = 0, stopped = false;
+    s.msgs.forEach(function (x) {
+      if (x.id === m.id || x.is_deleted || ms(x.created_at) < ms(m.created_at)) return;
+      var r = rootOf(x, s);
+      if (!r || r.id !== m.id) return;
+      if ((members.get(x.sender_id) || {}).role === 'ai') { said.add(x.sender_id); n++; } else if (String(x.body).indexOf('그만') >= 0) stopped = true;
+    });
+    return { said: said, n: n, open: !stopped && !m.is_deleted && n < calledIn(m).length * Math.max(1, Math.min(3, Math.floor(12 / Math.max(1, calledIn(m).length)))) && Date.now() - ms(m.created_at) < 1800000 };
+  }
   /* 불렀지만 아직 답하지 않은 동료. 실제로 올라온 답글만 보고 판단한다 */
   function waitingFor(m, s) {
     var age = Date.now() - ms(m.created_at);
     if (age > CALL_MS) return null;
-    var who = calledIn(m).filter(function (a) { var got = false; s.msgs.forEach(function (x) { if (x.reply_to === m.id && x.sender_id === a.id) got = true; }); return !got; });
+    var talk = isTalk(m) ? talkState(m, s) : null;
+    if (talk && !talk.open) return null;
+    var who = calledIn(m).filter(function (a) { var got = !!talk && talk.said.has(a.id); s.msgs.forEach(function (x) { if (x.reply_to === m.id && x.sender_id === a.id) got = true; }); return !got; });
     if (!who.length) return null;
-    var late = who.filter(function (a) { return age > (PACE[a.display_name] ? PACE[a.display_name] * 90000 : WAIT_MS); });
+    var late = who.filter(function (a) { return age > (PACE[a.display_name] ? PACE[a.display_name] * 90000 : String(m.body).indexOf('#작업') >= 0 ? 660000 : WAIT_MS); });
     return { wait: who.filter(function (a) { return late.indexOf(a) < 0; }), late: late };
   }
   function names(list) { return list.map(function (a) { var p = PACE[a.display_name]; return a.display_name + (p ? '(' + (p < 60 ? p + '분' : '한 시간') + ' 안팎)' : ''); }).join(', '); }
   function memberById(id) { return members.get(id) || { id: id, display_name: '알 수 없는 멤버', role: 'member', color: '#8a94a8', is_active: false }; }
   function isEdited(m) { return !!(m.updated_at && m.created_at) && (ms(m.updated_at) - ms(m.created_at)) > 1000; }
   function face(member, className) {
-    var i = FACES.indexOf(member.display_name), box = el('span', className), color = safeColor(member.color);
+    var i = faceNo(member.display_name), box = el('span', className), color = safeColor(member.color);
     box.setAttribute('aria-hidden', 'true');
     if (i >= 0) {
       var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), use = document.createElementNS(ns, 'use');
@@ -923,7 +939,7 @@ a{color:inherit}
     familyList.replaceChildren();
     Array.from(members.values()).filter(function (m) { return m.is_active !== false; })
       .sort(function (a, b) {
-        var o = { owner: 0, member: 1, ai: 2 }, x = FACES.indexOf(a.display_name), y = FACES.indexOf(b.display_name);
+        var o = { owner: 0, member: 1, ai: 2 }, x = faceNo(a.display_name), y = faceNo(b.display_name);
         return (o[safeRole(a.role)] - o[safeRole(b.role)]) || ((x < 0 ? 99 : x) - (y < 0 ? 99 : y));
       })
       .forEach(function (m) {
@@ -1159,7 +1175,7 @@ a{color:inherit}
     messagesEl.scrollTop += n.getBoundingClientRect().top - messagesEl.getBoundingClientRect().top - a.dy;
     return true;
   }
-  function waitSig(s, list) { return list.slice(-40).map(function (m) { var w = waitingFor(m, s); return w ? m.id + w.wait.length + '/' + w.late.length : ''; }).join(''); }
+  function waitSig(s, list) { return list.slice(-40).map(function (m) { var w = waitingFor(m, s); return (w ? m.id + w.wait.length + '/' + w.late.length : '') + (isTalk(m) ? 't' + talkState(m, s).open : ''); }).join(''); }
   function sigOf(s, list) {
     return list.map(function (m) { return m.id + '|' + (m.updated_at || '') + '|' + (m.is_deleted ? 1 : 0); }).join(',') + '#' + s.more + s.busy + confirmDeleteId + '#' + s.queue.map(function (q) { return q.tmp + q.state; }).join(',') + '#' + s.refs.size + '#' + waitSig(s, list);
   }
@@ -1235,7 +1251,8 @@ a{color:inherit}
     var row = el('article', 'msg' + (mine ? ' msg--mine' : '') + (deleted ? ' msg--deleted' : ''));
     row.dataset.id = m.id;
     var cont = !!(prev && prev.sender_id === m.sender_id && !m.reply_to && !prev.is_deleted && !deleted && ms(m.created_at) - ms(prev.created_at) < JOIN_MS);
-    var together = !!(prev && m.reply_to && prev.reply_to === m.reply_to);
+    var chain = !!(prev && m.reply_to === prev.id && isTalk(rootOf(m, s)));
+    var together = chain || !!(prev && m.reply_to && prev.reply_to === m.reply_to);
     if (cont) row.classList.add('msg--cont');
     if (together) row.classList.add('msg--with');
     row.appendChild(face(sender, 'msg-avatar'));
@@ -1293,6 +1310,7 @@ a{color:inherit}
       return a;
     }
     a.appendChild(button('act', '답글', function () { startReply(m); }, memberById(m.sender_id).display_name + '의 글에 답글'));
+    if (mine && isTalk(m) && talkState(m, cur()).open) a.appendChild(button('act act--go', '대화 멈추기', function () { stopTalk(m); }));
     if (mine) {
       a.appendChild(button('act', '수정', function () { startEdit(m); }));
       a.appendChild(button('act act--danger act--far', '삭제', function () { confirmDeleteId = m.id; render({ hold: true }); }));
@@ -1424,6 +1442,13 @@ a{color:inherit}
     fillComposer();
     focusComposer();
   }
+  function stopTalk(m) {
+    var s = cur(), n = newest(s);
+    if (!s || !isTalk(m)) return;
+    s.queue.push({ tmp: 'p' + (++tmpSeq), room: currentRoomId, body: '이야기는 여기서 그만할게요.', reply: m.id, replyName: '', state: 'wait', at: new Date().toISOString(), after: n ? n.created_at : '' });
+    render({ bottom: true });
+    pump();
+  }
   function startEdit(m) {
     var s = cur();
     if (!s || !myMember || !m || m.sender_id !== myMember.id || m.is_deleted) return;
@@ -1464,6 +1489,7 @@ a{color:inherit}
     if (w && !composerInput.disabled) {
       list = active().filter(function (m) { return !myMember || m.id !== myMember.id; }).sort(byFace).map(function (m) { return { n: m.display_name, m: m }; });
       if (aiList().length > 1) list.unshift({ n: ALL, m: null });
+      if (myMember.role === 'owner' && aiList().length && !w.word && !/#(대화|작업)/.test(composerInput.value)) { list.unshift({ n: '작업', tag: 1 }); if (aiList().length > 1) list.unshift({ n: '대화', tag: 1 }); }
       list = list.filter(function (x) { return x.n.indexOf(w.word) === 0 && x.n !== w.word; });
     }
     if (!list.length) { closeMention(); return; }
@@ -1472,18 +1498,31 @@ a{color:inherit}
     mentionAt = Math.min(mentionAt, list.length - 1);
     mentionBox.replaceChildren();
     list.forEach(function (x, i) {
-      var b = button('pick' + (i === mentionAt ? ' on' : ''), '', function () { pickMention(x.n); });
+      var b = button('pick' + (x.tag ? ' pick--tag' : '') + (i === mentionAt ? ' on' : ''), '', function () { x.tag ? pickTag(x.n) : pickMention(x.n); });
       b.id = 'pick' + i;
       b.tabIndex = -1;
       b.setAttribute('role', 'option');
       b.setAttribute('aria-selected', String(i === mentionAt));
       b.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+      if (x.tag) { b.appendChild(el('span', '', x.n === '대화' ? '#대화 · 동료끼리' : '#작업 · 파일로')); mentionBox.appendChild(b); return; }
       if (x.m) b.appendChild(face(x.m, 'msg-avatar')); else b.appendChild(el('span', 'msg-avatar all', String(aiList().length)));
       b.appendChild(el('span', '', x.n));
       mentionBox.appendChild(b);
     });
     mentionBox.hidden = false;
     composerInput.setAttribute('aria-activedescendant', 'pick' + mentionAt);
+  }
+  /* 대화나 작업을 고르면 맨 앞에 적고, 이어서 누구를 부를지 고른다 */
+  function pickTag(tag) {
+    var w = mentionWord();
+    if (!w) return;
+    var v = composerInput.value, t = '#' + tag + ' ' + v.slice(0, w.from) + '@';
+    composerInput.value = t + v.slice(composerInput.selectionStart);
+    composerInput.focus({ preventScroll: true });
+    composerInput.setSelectionRange(t.length, t.length);
+    composerInput.dispatchEvent(new Event('input'));
+    var s = cur();
+    if (tag === '작업' && s && !s.edit) setComposerError('');
   }
   function pickMention(name) {
     var w = mentionWord();
