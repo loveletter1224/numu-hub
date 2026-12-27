@@ -148,6 +148,11 @@ a{color:inherit}
 .btn-primary:focus-visible{outline:2px solid #fff3d0;outline-offset:2px}
 .btn-primary[disabled]{opacity:.62;cursor:default;filter:none;transform:none}
 .login-note{margin:16px 0 0;text-align:center;font-size:12px;line-height:1.5;color:var(--faint);word-break:keep-all}
+.retry-actions{display:flex;flex-direction:column;align-items:center;gap:8px}
+.retry-link{border:none;background:transparent;border-radius:8px;padding:6px 8px;color:var(--muted);font-size:12.5px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.retry-link:hover{color:var(--cream)}
+.retry-link:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.retry-link[disabled]{opacity:.55;cursor:default}
 
 /* ── 대화방 화면 ── */
 .chat-view{
@@ -330,6 +335,30 @@ a{color:inherit}
   </div>
 </main>
 
+<!-- 연결 안내 화면 (일시적 오류) -->
+<main id="retry-view" class="login-view" hidden>
+  <div class="login-top">
+    <a class="yard-link" href="https://numu.co.kr/">← 누무 마을 앞마당으로</a>
+  </div>
+
+  <div class="login-center">
+    <section class="login-card" aria-labelledby="retry-title">
+      <p class="login-eyebrow">누무 마을 · 사랑방</p>
+      <h1 id="retry-title"><span class="lantern" aria-hidden="true">🏮</span>잠시 불이 흔들렸어요</h1>
+      <p id="retry-desc" class="subtitle" role="alert" aria-live="polite">연결이 잠시 끊겨 대화방을 열지 못했어요.<br>로그인은 그대로 유지되어 있으니 잠시 후 다시 시도해 주세요.</p>
+      <div class="retry-actions">
+        <button id="retry-btn" class="btn-primary" type="button">다시 시도</button>
+        <button id="retry-signout" class="retry-link" type="button">이 기기에서 로그아웃</button>
+      </div>
+      <p class="login-note">계속 열리지 않으면 이 기기에서만 로그아웃한 뒤 다시 로그인해 보세요</p>
+    </section>
+  </div>
+
+  <div class="login-bottom">
+    <a class="yard-link" href="https://numu.co.kr/">← 누무 마을 앞마당으로</a>
+  </div>
+</main>
+
 <!-- 대화방 화면 -->
 <main id="chat-view" class="chat-view" hidden>
   <header class="chat-head">
@@ -410,6 +439,7 @@ a{color:inherit}
   var sending = false;
   var loginBusy = false;
   var logoutBusy = false;
+  var retryBusy = false;
   var coarsePointer = false;
 
   function $(id) { return document.getElementById(id); }
@@ -421,6 +451,9 @@ a{color:inherit}
   var pwToggle = $('pw-toggle');
   var loginError = $('login-error');
   var loginSubmit = $('login-submit');
+  var retryView = $('retry-view');
+  var retryBtn = $('retry-btn');
+  var retrySignout = $('retry-signout');
   var chatView = $('chat-view');
   var liveStatusEl = $('live-status');
   var liveTextEl = $('live-text');
@@ -494,11 +527,12 @@ a{color:inherit}
   function errStatus(err) { return (err && (err.status || err.statusCode)) || 0; }
   function isAuthError(err) {
     if (!err) return false;
-    var code = String(err.code || '');
+    var code = String(err.code || err.error_code || '');
+    /* 42501(권한 없음)은 세션 만료가 아니므로 로그아웃하지 않는다 */
     if (code === '42501') return false;
     if (errStatus(err) === 401) return true;
-    if (code === 'PGRST301' || code === 'PGRST303' || code === 'bad_jwt' || code === 'refresh_token_not_found') return true;
-    return /jwt expired|invalid jwt|not authenticated/i.test(String(err.message || ''));
+    if (code === 'PGRST301' || code === 'PGRST303' || code === 'bad_jwt' || code === 'invalid_jwt' || code === 'refresh_token_not_found' || code === 'session_expired' || code === 'session_not_found') return true;
+    return /jwt expired|invalid jwt|invalid_jwt|not authenticated|token is expired/i.test(String(err.message || err.msg || ''));
   }
 
   /* ── 화면 전환 ── */
@@ -524,6 +558,7 @@ a{color:inherit}
   }
   function showLogin(message) {
     leaveChat();
+    retryView.hidden = true;
     chatView.hidden = true;
     loginView.hidden = false;
     bootEl.hidden = true;
@@ -534,15 +569,29 @@ a{color:inherit}
   }
   function showChat() {
     loginView.hidden = true;
+    retryView.hidden = true;
     chatView.hidden = false;
     bootEl.hidden = true;
   }
+  /* 일시적 오류: 로그인 세션은 그대로 둔 채 다시 시도 화면을 보여 준다 */
+  function showRetry() {
+    leaveChat();
+    chatView.hidden = true;
+    loginView.hidden = true;
+    bootEl.hidden = true;
+    setLoginError('');
+    loginBusy = false;
+    retryBtn.disabled = false;
+    retryBtn.textContent = '다시 시도';
+    retrySignout.disabled = false;
+    retryView.hidden = false;
+  }
 
   /* ── 로그인 ── */
+  /* 이 기기에서만 로그아웃한다(다른 기기의 로그인은 그대로 유지) */
   async function safeSignOut() {
     if (!sb) return;
-    try { await sb.auth.signOut(); }
-    catch (e) { try { await sb.auth.signOut({ scope: 'local' }); } catch (e2) {} }
+    try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
   }
   function loginErrorMessage(err) {
     var msg = String((err && err.message) || '');
@@ -557,12 +606,24 @@ a{color:inherit}
 
   async function resume() {
     var session = null;
+    var err = null;
     try {
       var res = await sb.auth.getSession();
       session = res && res.data && res.data.session;
-    } catch (e) { session = null; }
-    if (session && session.access_token) await enterChat();
-    else showLogin('');
+      err = (res && res.error) || null;
+    } catch (e) { session = null; err = e; }
+    if (session && session.access_token) { await enterChat(); return; }
+    if (err) {
+      /* 저장된 세션의 토큰 갱신이 일시적으로 실패한 경우 등 */
+      if (isAuthError(err)) {
+        await safeSignOut();
+        showLogin('세션이 만료됐어요. 다시 로그인해 주세요.');
+      } else {
+        showRetry();
+      }
+      return;
+    }
+    showLogin('');
   }
 
   async function enterChat() {
@@ -611,9 +672,14 @@ a{color:inherit}
         updateSendEnabled();
       }
     } catch (err) {
-      await safeSignOut();
-      if (isAuthError(err)) showLogin('세션이 만료됐어요. 다시 로그인해 주세요.');
-      else showLogin('대화방을 여는 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.');
+      if (isAuthError(err)) {
+        /* 인증 만료일 때만 세션을 정리하고 로그인 화면으로 보낸다 */
+        await safeSignOut();
+        showLogin('세션이 만료됐어요. 다시 로그인해 주세요.');
+      } else {
+        /* 네트워크 끊김·타임아웃·5xx 등 일시적 오류는 세션을 유지한 채 다시 시도 */
+        showRetry();
+      }
     }
   }
 
@@ -1180,6 +1246,37 @@ a{color:inherit}
       }
     });
 
+    retryBtn.addEventListener('click', async function () {
+      if (retryBusy) return;
+      retryBusy = true;
+      retryBtn.disabled = true;
+      retryBtn.textContent = '다시 여는 중…';
+      retrySignout.disabled = true;
+      try { await enterChat(); }
+      finally {
+        retryBusy = false;
+        retryBtn.disabled = false;
+        retryBtn.textContent = '다시 시도';
+        retrySignout.disabled = false;
+      }
+    });
+
+    retrySignout.addEventListener('click', async function () {
+      if (retryBusy) return;
+      retryBusy = true;
+      retryBtn.disabled = true;
+      retrySignout.disabled = true;
+      try { await safeSignOut(); }
+      finally {
+        retryBusy = false;
+        retryBtn.disabled = false;
+        retryBtn.textContent = '다시 시도';
+        retrySignout.disabled = false;
+        resetPasswordVisibility();
+        showLogin('');
+      }
+    });
+
     bannerCancel.addEventListener('click', function () {
       if (editingId) cancelEdit();
       else cancelReply();
@@ -1246,7 +1343,7 @@ a{color:inherit}
     });
     try {
       sb.auth.onAuthStateChange(function (event) {
-        if (event === 'SIGNED_OUT' && !chatView.hidden) {
+        if (event === 'SIGNED_OUT' && (!chatView.hidden || !retryView.hidden)) {
           showLogin('세션이 만료됐어요. 다시 로그인해 주세요.');
         }
       });
