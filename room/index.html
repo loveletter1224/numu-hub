@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0f1726">
 <meta name="color-scheme" content="dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://ozlvetdtubrshubfpvsw.supabase.co wss://ozlvetdtubrshubfpvsw.supabase.co; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://ozlvetdtubrshubfpvsw.supabase.co; font-src 'self' data:; connect-src 'self' https://ozlvetdtubrshubfpvsw.supabase.co wss://ozlvetdtubrshubfpvsw.supabase.co; base-uri 'none'; form-action 'self'">
 <title>누무 사랑방</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -314,6 +314,9 @@ a{color:inherit}
 .panel{max-height:56%;overflow-y:auto;padding:14px 18px 16px;border-bottom:1px solid var(--line-strong);background:#16223a;overscroll-behavior:contain}
 .find-form{display:grid;grid-template-columns:1fr 150px auto;gap:8px}.find-form .input{min-width:0;color-scheme:dark}.find-form .btn-send{height:48px}
 .panel-note{margin:10px 2px 0;font-size:13.5px;line-height:1.6;color:var(--muted);word-break:keep-all}.panel-note:empty{display:none}
+.device{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center}.device[hidden]{display:none}.device p{flex:1 1 240px;margin:0;font-size:14px;line-height:1.6;word-break:keep-all}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.chips[hidden]{display:none}.chip{display:inline-flex;align-items:center;gap:7px;max-width:100%;min-height:40px;padding:0 4px 0 12px;border-radius:10px;background:rgba(244,239,230,.08);border:1px solid var(--line-strong);font-size:14px}.chip small{color:var(--muted);font-size:12.5px;white-space:nowrap}.chip-name{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chip--fail{border-color:#ff9d8c}.chip-x,.chip-go{min-width:36px;min-height:38px;border:0;background:none;color:inherit;font:inherit;cursor:pointer}.chip-go{text-decoration:underline}
+.files{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;margin-top:7px}.pic{display:block;width:min(300px,100%);height:200px;border-radius:12px;overflow:hidden;background:rgba(244,239,230,.07)}.pic img{display:block;width:100%;height:100%;object-fit:cover;font-size:13px}.pic+.pic,.files:has(.pic+.pic) .pic{width:calc(50% - 4px);max-width:220px;height:160px}.doc{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:52px;max-width:100%;padding:8px 14px;border-radius:12px;border:1px solid var(--line-strong);background:rgba(244,239,230,.06);color:inherit;text-decoration:none;overflow-wrap:anywhere}.doc b{font-weight:600;font-size:15px}.doc small{font-size:13px;color:var(--muted)}.files .lost:after{content:"열지 못했어요";font-size:13px;padding:10px;color:var(--muted)}.pic.lost img{display:none}.btn-at[hidden]{display:none}
 .find-list,.family-list{list-style:none;margin:8px 0 0;padding:0}
 .hit{display:block;width:100%;min-height:44px;padding:9px 10px;border:0;border-radius:10px;background:none;color:var(--cream);text-align:left;cursor:pointer;line-height:1.55}.hit:hover{background:rgba(244,239,230,.07)}.hit:focus-visible{outline:2px solid var(--amber)}
 .hit b{font-size:14px}.hit small{margin-left:8px;font-size:12.5px;color:var(--muted)}.hit-text{display:block;font-size:14.5px;color:var(--cream-70);overflow-wrap:anywhere}.hit mark{background:rgba(246,196,83,.32);color:#fff6e0;border-radius:3px;padding:0 1px}
@@ -444,6 +447,7 @@ a{color:inherit}
   <section id="family-panel" class="panel" aria-label="함께하는 식구" hidden>
     <ul id="family-list" class="family-list"></ul>
     <p id="family-note" class="panel-note"></p>
+    <div id="device" class="device" hidden><p id="device-note"></p><button id="device-btn" class="btn-ghost" type="button"></button></div>
   </section>
 
   <div id="ask-bar" class="ask-bar" hidden><p id="ask-text"></p><button id="ask-close" class="banner-cancel" type="button" aria-label="오늘은 그만 보기">×</button></div>
@@ -460,9 +464,12 @@ a{color:inherit}
       <button id="banner-cancel" class="banner-cancel" type="button" aria-label="취소">×</button>
     </div>
     <div id="mention" class="mention" role="listbox" aria-label="부를 식구 고르기" hidden></div>
+    <div id="file-box" class="chips" hidden></div>
     <form id="composer-form" class="composer">
+      <input id="file-input" type="file" multiple hidden>
+      <button id="file-btn" class="btn-at" type="button" aria-label="사진이나 파일 올리기" hidden><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.500l-8.300 8.200a5 5 0 0 1-7.100-7.100l8.600-8.500a3.400 3.400 0 0 1 4.800 4.800l-8.500 8.400a1.700 1.700 0 0 1-2.400-2.400l7.600-7.500"/></svg></button>
       <button id="at-btn" class="btn-at" type="button" aria-label="이름 부르기">@</button>
-      <textarea id="composer-input" class="composer-input" rows="1" maxlength="2000" placeholder="등불 곁에 한 줄 남겨 보세요" aria-label="메시지 입력"></textarea>
+      <textarea id="composer-input" class="composer-input" rows="1" maxlength="1850" placeholder="등불 곁에 한 줄 남겨 보세요" aria-label="메시지 입력"></textarea>
       <button id="composer-send" class="btn-send" type="submit" disabled>전송</button>
     </form>
     <div class="composer-foot">
@@ -487,7 +494,7 @@ a{color:inherit}
   var WAIT_MS = 150000;        /* 바로 답하는 동료가 이만큼 지나도 말이 없으면 알린다 */
   var CALL_MS = 10800000;      /* 기다림 표시는 세 시간까지만 */
   /* 스스로 들르는 동료가 직접 알려 준 간격(분). 8판 의견 기준 */
-  var PACE = { '뮤즈': 15, '덱스': 30, '클듀': 60 };
+  var PACE = { '벼리': 60, '클듀': 60 };
   var JOIN_MS = 300000;        /* 같은 사람이 5분 안에 이어 쓴 글은 묶는다 */
 
   /* ── 데이터 조회·쓰기 규칙 ── */
@@ -496,7 +503,10 @@ a{color:inherit}
   var MESSAGE_COLUMNS = 'id, room_id, sender_id, reply_to, body, is_deleted, created_at, updated_at';
   var PAGE = 100;              /* 한 번에 읽는 글 */
   var FIND_MAX = 40;           /* 찾기 결과 */
-  var MAX_BODY = 2000;
+  var MAX_BODY = 1850;         /* 끝에 붙는 도장 자리를 남긴다 */
+  var BUCKET = 'room-files', FILE_MAX = 20971520, FILE_COUNT = 5, URL_SEC = 21600;
+  var FILE_RE = /\[\[파일:([0-9a-f-]{36}\.[a-z0-9]{1,8})\|([^|\]\n]{1,120})\|(\d{1,9})\]\]/g;
+  var SEAL_RE = /\n?⟦(?:numu1|key1)\.[^⟧\n]{1,240}⟧\s*$/;
   var POLL_MS = 30000;
   var ROOM_KEY = 'numu-sarangbang-room';
   var DRAFT_KEY = 'numu-sarangbang-draft:';   /* 이 탭에만, 로그아웃하면 지운다 */
@@ -545,7 +555,7 @@ a{color:inherit}
   var roomTabs = $('room-tabs'), roomDesc = $('room-desc'), askBar = $('ask-bar'), askText = $('ask-text'), askClose = $('ask-close');
   var messagesEl = $('messages'), jumpNew = $('jump-new'), jumpBack = $('jump-back');
   var composerBanner = $('composer-banner'), bannerText = $('banner-text'), bannerCancel = $('banner-cancel'), composerForm = $('composer-form');
-  var composerInput = $('composer-input'), composerSend = $('composer-send'), composerError = $('composer-error'), composerFix = $('composer-fix'), charCount = $('char-count'), mentionBox = $('mention'), atBtn = $('at-btn'), audience = $('audience');
+  var composerInput = $('composer-input'), composerSend = $('composer-send'), composerError = $('composer-error'), composerFix = $('composer-fix'), charCount = $('char-count'), mentionBox = $('mention'), atBtn = $('at-btn'), audience = $('audience'), fileBox = $('file-box'), fileBtn = $('file-btn'), fileInput = $('file-input'), deviceBox = $('device'), deviceNote = $('device-note'), deviceBtn = $('device-btn');
 
   try { coarsePointer = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) { coarsePointer = false; }
 
@@ -626,7 +636,7 @@ a{color:inherit}
       if (!r || r.id !== m.id) return;
       if ((members.get(x.sender_id) || {}).role === 'ai') { said.add(x.sender_id); n++; } else if (/(^|[^가-힣])그만($|[^가-힣]|[하해합할두둘둬])/.test(String(x.body))) stopped = true;
     });
-    return { said: said, n: n, open: !stopped && !m.is_deleted && n < calledIn(m).length * Math.max(1, Math.min(3, Math.floor(12 / Math.max(1, calledIn(m).length)))) && Date.now() - ms(m.created_at) < 1800000 };
+    return { said: said, n: n, open: !stopped && !m.is_deleted && n < calledIn(m).length * Math.max(1, Math.min(3, Math.floor(12 / Math.max(1, calledIn(m).length)))) && Date.now() - ms(m.created_at) < 10800000 };
   }
   /* 불렀지만 아직 답하지 않은 동료. 실제로 올라온 답글만 보고 판단한다 */
   function waitingFor(m, s) {
@@ -636,7 +646,7 @@ a{color:inherit}
     if (talk && !talk.open) return null;
     var who = calledIn(m).filter(function (a) { var got = !!talk && talk.said.has(a.id); s.msgs.forEach(function (x) { if (x.reply_to === m.id && x.sender_id === a.id) got = true; }); return !got; });
     if (!who.length) return null;
-    var late = who.filter(function (a) { return age > (PACE[a.display_name] ? PACE[a.display_name] * 90000 : String(m.body).indexOf('#작업') >= 0 ? 660000 : WAIT_MS); });
+    var late = who.filter(function (a) { return age > (PACE[a.display_name] ? PACE[a.display_name] * 90000 : m.sealed ? 1860000 : WAIT_MS); });
     return { wait: who.filter(function (a) { return late.indexOf(a) < 0; }), late: late };
   }
   function names(list) { return list.map(function (a) { var p = PACE[a.display_name]; return a.display_name + (p ? '(' + (p < 60 ? p + '분' : '한 시간') + ' 안팎)' : ''); }).join(', '); }
@@ -673,12 +683,18 @@ a{color:inherit}
     return /jwt expired|invalid jwt|invalid_jwt|not authenticated|token is expired/i.test(String(err.message || err.msg || ''));
   }
   /* 응답의 상태 번호까지 오류에 담아 던진다 */
+  function plain(b) { return String(b == null ? '' : b).replace(SEAL_RE, ''); }
+  function tidy(r) { if (r && typeof r.body === 'string') { var p = plain(r.body); if (p !== r.body) { r.sealed = true; r.body = p; } } return r; }
+  function filesIn(b) { var out = [], m; FILE_RE.lastIndex = 0; while ((m = FILE_RE.exec(String(b || '')))) out.push({ path: m[1], name: m[2], size: +m[3] }); return out; }
+  function noFiles(b) { return String(b == null ? '' : b).replace(FILE_RE, '').replace(/\n{2,}$/, '').trim(); }
+  function preview(b) { var f = filesIn(b), x = oneLine(noFiles(b)); return x + (f.length ? (x ? ' ' : '') + '[' + (f.every(isPic) ? '사진 ' : '파일 ') + f.length + ']' : ''); }
   function must(res) {
     if (res && res.error) {
       var e = res.error;
       if (!e.status && res.status) { try { e.status = res.status; } catch (x) {} }
       throw e;
     }
+    if (res && Array.isArray(res.data)) res.data.forEach(tidy);
     return res ? res.data : null;
   }
 
@@ -686,7 +702,7 @@ a{color:inherit}
   function stateOf(id) {
     var s = states.get(id);
     if (!s) {
-      s = { msgs: new Map(), more: true, loaded: false, busy: false, token: 0, top: 0, stick: true, mark: null, refs: new Map(), asked: new Set(), draft: { t: '', r: null, n: '' }, edit: null, queue: [] };
+      s = { msgs: new Map(), more: true, loaded: false, busy: false, token: 0, top: 0, stick: true, mark: null, refs: new Map(), asked: new Set(), draft: { t: '', r: null, n: '' }, edit: null, queue: [], files: [] };
       try {
         var d = JSON.parse(store.get('sessionStorage', draftKey(id)) || 'null');
         if (d && typeof d.t === 'string') s.draft = { t: d.t.slice(0, MAX_BODY), r: typeof d.r === 'string' ? d.r : null, n: String(d.n || '').slice(0, 40) };
@@ -841,6 +857,7 @@ a{color:inherit}
       renderFamily();
       renderRoomTabs();
       renderAudience();
+      loadKey();
       showOnly(chatView);
       fitView();
       loadAsk();
@@ -948,7 +965,7 @@ a{color:inherit}
         if (role === 'ai') { var last = el('small', 'last', ''); last.dataset.member = m.id; li.appendChild(last); }
         familyList.appendChild(li);
       });
-    familyNote.textContent = '식구로 등록된 사람과 AI 동료는 모든 방의 글을 읽을 수 있어요. 읽었는지는 따로 표시하지 않아요.' + (aiList().length ? ' AI 동료는 방장이 @이름을 적어 부를 때 한 번 답해요. 스스로 들르는 동료는 조금 늦을 수 있어요.' : '');
+    familyNote.textContent = '식구로 등록된 사람과 AI 동료는 모든 방의 글을 읽을 수 있어요. 읽었는지는 따로 표시하지 않아요.' + (aiList().length ? ' AI 동료는 방장이 @이름을 적어 부를 때 한 번 답해요. 작업은 드라이브에서 하고 여기에는 일 이야기만 남겨요.' : '');
   }
   function renderAudience() {
     var n = Array.from(members.values()).filter(function (m) { return m.is_active !== false; }).length;
@@ -1256,7 +1273,10 @@ a{color:inherit}
     var main = el('div', 'msg-main');
     main.appendChild(headNode(sender, mine, m.created_at, !deleted && isEdited(m)));
     if (m.reply_to && !together) main.appendChild(quoteNode(m.reply_to, s));
-    main.appendChild(deleted ? el('div', 'msg-body--deleted', '삭제된 메시지입니다') : bodyNode(m.body));
+    var fl = !deleted && sender.role === 'owner' ? filesIn(m.body) : [];
+    if (deleted) main.appendChild(el('div', 'msg-body--deleted', '삭제된 메시지입니다'));
+    else if (!fl.length || noFiles(m.body)) main.appendChild(bodyNode(fl.length ? noFiles(m.body) : m.body));
+    if (fl.length) main.appendChild(filesNode(fl));
     var w = waitingFor(m, s);
     if (w && w.wait.length) main.appendChild(el('p', 'waiting', names(w.wait) + '의 답을 기다리는 중'));
     if (w && w.late.length) main.appendChild(el('p', 'waiting waiting--late', names(w.late) + '의 답이 아직 없어요. 자리를 비웠을 수 있어요.'));
@@ -1264,13 +1284,159 @@ a{color:inherit}
     row.appendChild(main);
     return row;
   }
+  /* ── 사진과 파일. 방장만 올리고, 식구는 보기만 한다. 주소는 잠깐만 쓸 수 있다 ── */
+  var links = new Map(), asking = new Set(), askTimer = 0;
+  function isPic(f) { return /\.(jpe?g|png|webp|gif)$/.test(f.path); }
+  function sizeText(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB'; }
+  function linkOf(f) { var l = links.get(f.path); return l && l.till > Date.now() ? l.url : ''; }
+  function filesNode(list) {
+    var box = el('div', 'files');
+    list.forEach(function (f) {
+      var a = el('a', isPic(f) ? 'pic' : 'doc'), url = linkOf(f);
+      a.target = '_blank'; a.rel = 'noopener noreferrer'; a.dataset.path = f.path;
+      if (isPic(f)) { var i = el('img'); i.alt = f.name; i.decoding = 'async'; if (url) i.src = url; a.appendChild(i); a.setAttribute('aria-label', '사진 크게 보기: ' + f.name); }
+      else { a.appendChild(el('b', '', f.name)); a.appendChild(el('small', '', sizeText(f.size) + ' · 받기')); }
+      if (url) a.href = url; else { a.classList.add('wait'); if (!asking.has(f.path)) { asking.add(f.path); f.ask = true; } }
+      box.appendChild(a);
+    });
+    var need = list.filter(function (f) { return f.ask; });
+    if (need.length) { need.forEach(function (f) { f.ask = false; pendingLinks.push(f); }); clearTimeout(askTimer); askTimer = setTimeout(askLinks, 30); }
+    return box;
+  }
+  var pendingLinks = [];
+  async function askLinks() {
+    var L = pendingLinks.splice(0, 60), token = enterToken;
+    var one = async function (group, opt) {
+      if (!group.length) return;
+      try {
+        var r = await sb.storage.from(BUCKET).createSignedUrls(group.map(function (f) { return f.path; }), URL_SEC, opt);
+        if (token !== enterToken) return;
+        if (r.error) throw r.error;
+        (r.data || []).forEach(function (d) { if (d && d.path && d.signedUrl) links.set(d.path, { url: d.signedUrl, till: Date.now() + URL_SEC * 900 }); });
+      } catch (e) {}
+    };
+    await one(L.filter(isPic)); await one(L.filter(function (f) { return !isPic(f); }), { download: true });
+    if (token !== enterToken) return;
+    L.forEach(function (f) {
+      asking.delete(f.path);
+      var url = linkOf(f);
+      Array.prototype.forEach.call(document.querySelectorAll('.files a'), function (a) {
+        if (a.dataset.path !== f.path) return;
+        a.classList.toggle('wait', !url); a.classList.toggle('lost', !url);
+        if (url) { if (!isPic(f)) { try { var u = new URL(url); u.searchParams.set('download', f.name); a.href = u.href; } catch (e) { a.href = url; } } else { a.href = url; a.firstChild.src = url; } }
+      });
+    });
+    if (pendingLinks.length) askLinks();
+  }
+  /* 휴대폰 사진에 담긴 찍은 곳 정보를 지우려고 다시 그린다 */
+  async function lighten(file) {
+    if (!/^image\/jpe?g$/.test(file.type) || !window.createImageBitmap) return file;
+    try {
+      var b = await createImageBitmap(file, { imageOrientation: 'from-image' }), k = Math.min(1, 3000 / Math.max(b.width, b.height)), c = document.createElement('canvas');
+      c.width = Math.round(b.width * k); c.height = Math.round(b.height * k);
+      c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+      var out = await new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.9); });
+      return out || file;
+    } catch (e) { return null; }
+  }
+  function isOwner() { return !!myMember && myMember.role === 'owner'; }
+  function uuid() { return crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, function (c) { return (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16); }); }
+  function addFiles(list) {
+    var s = cur();
+    if (!s || !isOwner() || s.edit) return;
+    setComposerError('');
+    Array.prototype.slice.call(list).forEach(function (file) {
+      if (s.files.length >= FILE_COUNT) { setComposerError('한 번에 ' + FILE_COUNT + '개까지 올릴 수 있어요.'); return; }
+      if (file.size > FILE_MAX) { setComposerError('한 개에 20MB까지 올릴 수 있어요.'); return; }
+      if (!file.size) { setComposerError('빈 파일은 올릴 수 없어요.'); return; }
+      var ext = (/\.([A-Za-z0-9]{1,8})$/.exec(file.name || '') || [0, (file.type.split('/')[1] || 'bin').replace(/[^a-z0-9]/g, '').slice(0, 8) || 'bin'])[1].toLowerCase();
+      var f = { path: uuid() + '.' + ext, name: String(file.name || '사진.' + ext).replace(/[|\[\]\n⟦⟧]/g, ' ').slice(-100), size: file.size, state: 'up', src: file };
+      s.files.push(f); sendFile(s, f);
+    });
+    drawFiles();
+  }
+  async function sendFile(s, f) {
+    var token = enterToken;
+    f.state = 'up'; drawFiles();
+    try {
+      var blob = await lighten(f.src);
+      if (!blob) throw new Error('bad image');
+      f.size = blob.size;
+      var r = await sb.storage.from(BUCKET).upload(f.path, blob, { contentType: f.src.type || 'application/octet-stream', upsert: false });
+      if (token !== enterToken) return;
+      if (r.error) throw r.error;
+      f.state = 'ok'; f.src = null;
+      if (f.gone) dropStored([f]);
+    } catch (e) { if (token !== enterToken) return; f.state = 'fail'; }
+    drawFiles();
+  }
+  function dropStored(list) { if (list.length) sb.storage.from(BUCKET).remove(list.map(function (f) { return f.path; })).then(function () {}, function () {}); }
+  function drawFiles() {
+    var s = cur(), L = s ? s.files : [];
+    fileBox.replaceChildren(); fileBox.hidden = !L.length || !!(s && s.edit); fileBtn.hidden = !isOwner();
+    L.forEach(function (f) {
+      var c = el('span', 'chip chip--' + f.state);
+      c.appendChild(el('span', 'chip-name', f.name));
+      c.appendChild(el('small', '', f.state === 'up' ? '올리는 중' : f.state === 'fail' ? '올리지 못함' : sizeText(f.size)));
+      if (f.state === 'fail') c.appendChild(button('chip-go', '다시', function () { sendFile(s, f); }));
+      c.appendChild(button('chip-x', '×', function () { s.files = s.files.filter(function (x) { return x !== f; }); f.gone = true; if (f.state === 'ok') dropStored([f]); drawFiles(); }, f.name + ' 빼기'));
+      fileBox.appendChild(c);
+    });
+    updateSend();
+  }
+
+  /* ── 기기 도장. 열쇠는 이 기기 밖으로 나가지 않는다 ── */
+  var myKey = null;
+  function b64(buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function keyDb(mode, fn) {
+    return new Promise(function (ok, no) {
+      var o = indexedDB.open('numu-room', 1);
+      o.onupgradeneeded = function () { o.result.createObjectStore('keys'); };
+      o.onerror = function () { no(o.error); };
+      o.onsuccess = function () { var x = o.result.transaction('keys', mode), r = fn(x.objectStore('keys')); x.oncomplete = function () { o.result.close(); ok(r && r.result); }; x.onerror = function () { no(x.error); }; };
+    });
+  }
+  async function fingerprint(x, y) { var h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('numu1.' + x + '.' + y))), A = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', o = ''; for (var i = 0; i < 12; i++) o += A[h[i] % 32]; return o.slice(0, 4) + '-' + o.slice(4, 8) + '-' + o.slice(8); }
+  async function loadKey() { try { myKey = await keyDb('readonly', function (k) { return k.get(myMember.id); }) || null; } catch (e) { myKey = null; } drawDevice(); }
+  async function makeKey() {
+    try {
+      var k = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']), j = await crypto.subtle.exportKey('jwk', k.publicKey), id = await fingerprint(j.x, j.y);
+      var v = { id: id, x: j.x, y: j.y, key: k.privateKey };
+      await keyDb('readwrite', function (st) { return st.put(v, myMember.id); });
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+      myKey = v; askTrust();
+    } catch (e) { deviceNote.textContent = '이 브라우저에서는 기기를 등록할 수 없어요. 비공개 창이면 보통 창에서 다시 해 주세요.'; }
+  }
+  /* 공개해도 되는 열쇠 반쪽만 방에 적는다. 승인은 그램에서 확인 번호를 맞춰 보고 한다 */
+  function askTrust() {
+    var s = cur(); drawDevice();
+    if (!s || !myKey) return;
+    s.queue.push({ tmp: 'p' + (++tmpSeq), room: currentRoomId, body: '이 기기를 등록해 주세요. 확인 번호는 제 화면에 있어요.', tail: '\n⟦key1.' + myKey.x + '.' + myKey.y + '⟧', reply: null, replyName: '', state: 'wait', at: new Date().toISOString(), after: '' });
+    render({ bottom: true }); pump();
+  }
+  function drawDevice() {
+    if (window.innerWidth < 560) composerInput.placeholder = '한 줄 남겨 보세요';
+    deviceBox.hidden = !isOwner();
+    if (!isOwner()) return;
+    deviceNote.textContent = myKey ? '이 기기의 확인 번호: ' + myKey.id + '. 클코에게 이 번호를 알려 승인받으면, 이 기기에서 한 말에 동료들이 드라이브 작업까지 해요.' : '이 기기를 한 번 등록하면, 여기서 한 말에 동료들이 드라이브 작업까지 해요. 등록하지 않은 기기에서는 이야기만 나눠요.';
+    deviceBtn.textContent = myKey ? '등록 신청 다시 보내기' : '이 기기 등록하기';
+  }
+  async function seal(room, reply, body) {
+    if (!myKey || !isOwner()) return body;
+    try {
+      var ts = Date.now().toString(36), sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, myKey.key, new TextEncoder().encode(['numu1', room, reply || '', ts, body].join('\n')));
+      return body + '\n⟦numu1.' + ts + '.' + myKey.id + '.' + b64(sig) + '⟧';
+    } catch (e) { return body; }
+  }
+
   function pendingNode(q) {
     var row = el('article', 'msg msg--mine msg--pending' + (q.state === 'fail' ? ' msg--fail' : ''));
     row.appendChild(face(myMember, 'msg-avatar'));
     var main = el('div', 'msg-main');
     main.appendChild(headNode(myMember, true, q.at));
     if (q.reply) main.appendChild(quoteNode(q.reply, stateOf(q.room)));
-    main.appendChild(bodyNode(q.body));
+    if (noFiles(q.body)) main.appendChild(bodyNode(noFiles(q.body)));
+    if (filesIn(q.body).length) main.appendChild(filesNode(filesIn(q.body)));
     var foot = el('div', 'msg-actions');
     foot.appendChild(el('span', 'pend-text', q.state === 'fail' ? '아직 보내지 못했어요' : '보내는 중…'));
     if (q.state === 'fail') {
@@ -1278,7 +1444,9 @@ a{color:inherit}
       foot.appendChild(button('act', '고쳐 쓰기', function () {
         var s = stateOf(q.room);
         s.queue = s.queue.filter(function (x) { return x !== q; });
-        s.draft = { t: s.draft.t ? q.body + '\n' + s.draft.t : q.body, r: q.reply || s.draft.r, n: q.replyName || s.draft.n };
+        filesIn(q.body).forEach(function (f) { s.files.push({ path: f.path, name: f.name, size: f.size, state: 'ok' }); });
+        var qt = noFiles(q.body);
+        s.draft = { t: s.draft.t ? qt + '\n' + s.draft.t : qt, r: q.reply || s.draft.r, n: q.replyName || s.draft.n };
         saveDraft(q.room);
         s.edit = null;
         fillComposer();
@@ -1295,7 +1463,7 @@ a{color:inherit}
     var q = button('quote', '', function () { jumpTo(replyTo, orig && orig.created_at); }, orig ? memberById(orig.sender_id).display_name + '의 원래 글로 가기' : '원래 글로 가기');
     if (!orig) { q.appendChild(el('span', 'quote-body', '↳ 앞선 글에 대한 답글')); return q; }
     q.appendChild(el('span', 'quote-name', '↳ ' + memberById(orig.sender_id).display_name));
-    q.appendChild(el('span', 'quote-body' + (orig.is_deleted ? ' quote-body--deleted' : ''), ' · ' + (orig.is_deleted ? '삭제된 메시지입니다' : oneLine(orig.body).slice(0, 140))));
+    q.appendChild(el('span', 'quote-body' + (orig.is_deleted ? ' quote-body--deleted' : ''), ' · ' + (orig.is_deleted ? '삭제된 메시지입니다' : preview(orig.body).slice(0, 140))));
     return q;
   }
   function actionsNode(m, mine) {
@@ -1401,7 +1569,7 @@ a{color:inherit}
       var b = button('hit', '', function () { closePanels(); jumpTo(m.id, m.created_at); });
       b.appendChild(el('b', '', who2.display_name));
       b.appendChild(el('small', '', (d ? (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' : '') + fmtTime(d)));
-      b.appendChild(snippet(m.body, word));
+      b.appendChild(snippet(preview(m.body), word));
       li.appendChild(b);
       findList.appendChild(li);
     });
@@ -1419,7 +1587,7 @@ a{color:inherit}
     else if (s.draft.r) { bannerText.textContent = (s.draft.n || '앞선 글') + '에게 답글'; composerBanner.hidden = false; }
     else { composerBanner.hidden = true; bannerText.textContent = ''; }
     autoGrow();
-    updateSend();
+    drawFiles();
     updateCounter();
   }
   function focusComposer() {
@@ -1450,7 +1618,8 @@ a{color:inherit}
     var s = cur();
     if (!s || !myMember || !m || m.sender_id !== myMember.id || m.is_deleted) return;
     confirmDeleteId = null;
-    s.edit = { id: m.id, base: m.updated_at, was: m.body, t: String(m.body == null ? '' : m.body) };
+    var tail = filesIn(m.body).map(function (f) { return '\n[[파일:' + f.path + '|' + f.name + '|' + f.size + ']]'; }).join(''), txt = tail ? noFiles(m.body) : String(m.body == null ? '' : m.body);
+    s.edit = { id: m.id, base: m.updated_at, was: txt, t: txt, reply: m.reply_to || null, files: tail };
     setComposerError('');
     fillComposer();
     focusComposer();
@@ -1467,7 +1636,7 @@ a{color:inherit}
     composerInput.style.height = 'auto';
     composerInput.style.height = Math.max(46, Math.min(160, composerInput.scrollHeight || 46)) + 'px';
   }
-  function updateSend() { var s = cur(); composerSend.disabled = composerInput.disabled || !s || (!!s.edit && savingEdit) || composerInput.value.trim().length === 0; }
+  function updateSend() { var s = cur(); composerSend.disabled = composerInput.disabled || !s || (!!s.edit && savingEdit) || (!s.edit && s.files.some(function (f) { return f.state !== 'ok'; })) || (composerInput.value.trim().length === 0 && (!!s.edit || !s.files.length)); }
   function updateCounter() {
     var len = composerInput.value.length;
     charCount.hidden = len < 1500;
@@ -1547,13 +1716,15 @@ a{color:inherit}
   function submitComposer() {
     var s = cur(), body = composerInput.value.trim();
     if (!s || composerInput.disabled) return;
-    if (!body) { focusComposer(); return; }
+    if (!body && (s.edit || !s.files.length)) { focusComposer(); return; }
+    if (!s.edit && s.files.some(function (f) { return f.state !== 'ok'; })) { setComposerError('파일을 다 올린 뒤에 보낼 수 있어요.'); return; }
+    if (!s.edit && s.files.length) body = (body ? body + '\n' : '') + s.files.map(function (f) { return '[[파일:' + f.path + '|' + f.name + '|' + f.size + ']]'; }).join('\n');
     if (body.length > MAX_BODY) { setComposerError('메시지는 ' + MAX_BODY + '자까지 보낼 수 있어요.'); return; }
     setComposerError('');
     if (s.edit) { saveEdit(s, body); return; }
     var n = newest(s);
     s.queue.push({ tmp: 'p' + (++tmpSeq), room: currentRoomId, body: body, reply: s.draft.r, replyName: s.draft.n, state: 'wait', at: new Date().toISOString(), after: n ? n.created_at : '' });
-    s.draft = { t: '', r: null, n: '' };
+    s.draft = { t: '', r: null, n: '' }; s.files = [];
     saveDraft(currentRoomId);
     fillComposer();
     render({ bottom: true });
@@ -1576,7 +1747,9 @@ a{color:inherit}
       /* 다시 보내는 글은, 지난번에 이미 닿았는지부터 확인한다 */
       if (q.tried) { await refresh(q.room, { quiet: true }); if (token !== enterToken) return; if (stateOf(q.room).queue.indexOf(q) < 0) return; }
       q.tried = true;
-      var res = await sb.from('messages').insert({ room_id: q.room, body: q.body, reply_to: q.reply }).select(MESSAGE_COLUMNS);
+      var out = q.tail ? q.body + q.tail : await seal(q.room, q.reply, q.body);
+      if (token !== enterToken) return;
+      var res = await sb.from('messages').insert({ room_id: q.room, body: out, reply_to: q.reply }).select(MESSAGE_COLUMNS);
       if (token !== enterToken) return;
       var rows = must(res) || [];
       dropFromQueue(q);
@@ -1613,12 +1786,12 @@ a{color:inherit}
     savingEdit = true;
     updateSend();
     try {
-      var rows = must(await sb.from('messages').update({ body: body }).eq('id', e.id).eq('sender_id', myMember.id).eq('is_deleted', false).eq('updated_at', e.base).select(MESSAGE_COLUMNS)) || [];
+      var rows = must(await sb.from('messages').update({ body: await seal(roomId, e.reply, body + e.files) }).eq('id', e.id).eq('sender_id', myMember.id).eq('is_deleted', false).eq('updated_at', e.base).select(MESSAGE_COLUMNS)) || [];
       if (token !== enterToken) return;
       savingEdit = false;
       if (rows.length) {
         put(s, rows[0]);
-        if (s.edit === e) { if (e.t.trim() === body) s.edit = null; else { e.base = rows[0].updated_at; e.was = rows[0].body; } }
+        if (s.edit === e) { if (e.t.trim() === body) s.edit = null; else { e.base = rows[0].updated_at; e.was = e.files ? noFiles(rows[0].body) : rows[0].body; } }
         if (roomId === currentRoomId) { fillComposer(); render({ hold: true }); }
         return;
       }
@@ -1644,11 +1817,13 @@ a{color:inherit}
     var s = cur(), roomId = currentRoomId, token = enterToken;
     if (!s || !myMember) return;
     setComposerError('');
+    var had = isOwner() ? filesIn(m.body) : [];
     try {
       var rows = must(await sb.from('messages').update({ is_deleted: true }).eq('id', m.id).eq('sender_id', myMember.id).eq('is_deleted', false).eq('updated_at', m.updated_at).select(MESSAGE_COLUMNS)) || [];
       if (token !== enterToken) return;
       confirmDeleteId = null;
       if (rows[0]) {
+        dropStored(had);
         put(s, rows[0]);
         if (s.edit && s.edit.id === m.id) s.edit = null;
         if (s.draft.r === m.id) { s.draft.r = null; s.draft.n = ''; saveDraft(roomId); }
@@ -1714,7 +1889,7 @@ a{color:inherit}
     });
   }
   function onChange(payload) {
-    var row = payload && payload.new, type = payload && payload.eventType;
+    var row = payload && tidy(payload.new), type = payload && payload.eventType;
     if (!row || !row.id || !row.room_id || (type !== 'INSERT' && type !== 'UPDATE')) return;
     knowMembers([row]);
     var here = row.room_id === currentRoomId, mine = myMember && row.sender_id === myMember.id, s = states.get(row.room_id);
@@ -1849,6 +2024,12 @@ a{color:inherit}
     messagesEl.addEventListener('scroll', function () { if (isNearBottom()) { jumpNew.hidden = true; markSeen(); } }, { passive: true });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !(findPanel.hidden && familyPanel.hidden)) { var b = findPanel.hidden ? familyBtn : findBtn; closePanels(); b.focus(); } });
 
+    fileBtn.addEventListener('click', function () { fileInput.click(); });
+    fileInput.addEventListener('change', function () { addFiles(fileInput.files); fileInput.value = ''; });
+    composerInput.addEventListener('paste', function (e) { var L = e.clipboardData && e.clipboardData.files; if (isOwner() && L && L.length) { e.preventDefault(); addFiles(L); } });
+    chatView.addEventListener('dragover', function (e) { if (isOwner() && e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0) e.preventDefault(); });
+    chatView.addEventListener('drop', function (e) { if (isOwner() && e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); addFiles(e.dataTransfer.files); } });
+    deviceBtn.addEventListener('click', function () { if (myKey) askTrust(); else makeKey(); });
     document.addEventListener('visibilitychange', comeBack);
     window.addEventListener('online', comeBack);
     window.addEventListener('offline', function () { if (myMember) setLiveStatus('offline'); });
