@@ -338,7 +338,16 @@ a{color:inherit}
 @media (pointer:coarse){.act{height:40px}}
 @media (max-width:359px){.lantern{display:none}#size-btn{display:none}}
 @media (max-height:480px){.room-desc,.notice,.ask-bar{display:none}.chat-head{padding-top:6px;padding-bottom:6px}.room-tabs{margin-top:4px}}
-@media (prefers-reduced-motion:reduce){.flash{animation:none;box-shadow:0 0 0 2px var(--amber)}}
+/* ── v4: 아홉이 함께 ── */
+.btn-at{flex:none;width:44px;height:46px;border-radius:12px;border:1px solid var(--line-strong);background:rgba(244,239,230,.05);color:var(--amber-soft);font-size:19px;font-weight:700;cursor:pointer}.btn-at:hover{background:rgba(244,239,230,.11)}.btn-at:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.mention{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:thin;overscroll-behavior-x:contain}.pick{flex:none;display:flex;align-items:center;gap:7px;height:44px;padding:0 13px 0 6px;border-radius:12px;border:1px solid var(--line-strong);background:#1d2a45;color:var(--cream);font-size:14.5px;font-weight:700;cursor:pointer}.pick.on{border-color:var(--amber);background:#2b3655}.pick .msg-avatar{width:32px;height:32px;margin:0}.pick .all{background:var(--amber);color:#1b2233;border-radius:12px;font-size:14px}
+.at{padding:1px 4px;border-radius:6px;background:rgba(169,198,255,.15);color:#c3d7ff;font-weight:700}.at--me{background:rgba(246,196,83,.2);color:#ffe2a0}
+.msg{position:relative}.msg--cont{padding-top:1px;border-top:0;border-radius:0 0 14px 14px}.msg:has(+.msg--cont){padding-bottom:0;border-bottom:0;border-radius:14px 14px 0 0}.msg--cont:has(+.msg--cont){border-radius:0}.msg--cont>.msg-avatar{height:0;min-height:0;margin-top:0;margin-bottom:0;opacity:0;overflow:hidden}.msg--cont .msg-head{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.msg:not(.msg--mine):not(.msg--deleted) .msg-actions{position:absolute;right:4px;top:2px;margin:0}.msg:not(.msg--mine) .msg-head{padding-right:54px}.msg--cont:not(.msg--mine) .msg-body{padding-right:54px;min-height:36px}
+.msg--with{margin-left:14px;border-left:2px solid rgba(246,196,83,.3);border-radius:0 14px 14px 0}
+.waiting{margin:7px 0 0;font-size:13.5px;line-height:1.5;color:var(--amber-soft);word-break:keep-all}.waiting:before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--amber);animation:wait 1.8s ease-in-out infinite}.waiting--late{color:var(--muted)}.waiting--late:before{animation:none;background:var(--muted)}@keyframes wait{50%{opacity:.25;transform:scale(.7)}}
+.family-list .last:empty{display:none}
+@media (prefers-reduced-motion:reduce){.waiting:before{animation:none}.flash{animation:none;box-shadow:0 0 0 2px var(--amber)}}
 </style>
 </head>
 <body>
@@ -450,7 +459,9 @@ a{color:inherit}
       <span id="banner-text" class="banner-text"></span>
       <button id="banner-cancel" class="banner-cancel" type="button" aria-label="취소">×</button>
     </div>
+    <div id="mention" class="mention" role="listbox" aria-label="부를 식구 고르기" hidden></div>
     <form id="composer-form" class="composer">
+      <button id="at-btn" class="btn-at" type="button" aria-label="이름 부르기">@</button>
       <textarea id="composer-input" class="composer-input" rows="1" maxlength="2000" placeholder="등불 곁에 한 줄 남겨 보세요" aria-label="메시지 입력"></textarea>
       <button id="composer-send" class="btn-send" type="submit" disabled>전송</button>
     </form>
@@ -471,8 +482,13 @@ a{color:inherit}
   var SUPABASE_URL = 'https://ozlvetdtubrshubfpvsw.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_y37fzQNii8InZ-3fvizicg_DdQKz10M';
 
-  /* ── 답장이 연결된 AI 동료의 이름. 실제로 연결한 뒤에만 적는다. 예: ['로시', '클코'] ── */
-  var AI_LINKED = [];
+  /* ── 부르기: 사람이 글에 @이름을 적으면 그 AI 동료가 한 번 답한다 ── */
+  var ALL = '모두';
+  var WAIT_MS = 150000;        /* 바로 답하는 동료가 이만큼 지나도 말이 없으면 알린다 */
+  var CALL_MS = 10800000;      /* 기다림 표시는 세 시간까지만 */
+  /* 스스로 들르는 동료가 직접 알려 준 간격(분). 8판 의견 기준 */
+  var PACE = { '뮤즈': 15, '덱스': 30, '클듀': 60 };
+  var JOIN_MS = 300000;        /* 같은 사람이 5분 안에 이어 쓴 글은 묶는다 */
 
   /* ── 데이터 조회·쓰기 규칙 ── */
   var MEMBER_COLUMNS = 'id, display_name, role, color, is_active';
@@ -529,7 +545,7 @@ a{color:inherit}
   var roomTabs = $('room-tabs'), roomDesc = $('room-desc'), askBar = $('ask-bar'), askText = $('ask-text'), askClose = $('ask-close');
   var messagesEl = $('messages'), jumpNew = $('jump-new'), jumpBack = $('jump-back');
   var composerBanner = $('composer-banner'), bannerText = $('banner-text'), bannerCancel = $('banner-cancel'), composerForm = $('composer-form');
-  var composerInput = $('composer-input'), composerSend = $('composer-send'), composerError = $('composer-error'), composerFix = $('composer-fix'), charCount = $('char-count'), audience = $('audience');
+  var composerInput = $('composer-input'), composerSend = $('composer-send'), composerError = $('composer-error'), composerFix = $('composer-fix'), charCount = $('char-count'), mentionBox = $('mention'), atBtn = $('at-btn'), audience = $('audience');
 
   try { coarsePointer = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) { coarsePointer = false; }
 
@@ -574,6 +590,40 @@ a{color:inherit}
     if (a.created_at !== b.created_at && a.created_at && b.created_at) return a.created_at < b.created_at ? -1 : 1;
     return String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0);
   }
+  function active() { return Array.from(members.values()).filter(function (m) { return m.is_active !== false; }); }
+  function aiList() { return active().filter(function (m) { return m.role === 'ai'; }).sort(byFace); }
+  function byFace(a, b) { var x = FACES.indexOf(a.display_name), y = FACES.indexOf(b.display_name); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y); }
+  /* 대화 도중 새 식구가 들어오면 이름을 다시 읽는다 */
+  var memberAsk = 0;
+  async function knowMembers(rows) {
+    if (!rows.some(function (m) { return m && m.sender_id && !members.has(m.sender_id); }) || Date.now() - memberAsk < 5000) return;
+    memberAsk = Date.now();
+    var token = enterToken;
+    try {
+      var list = must(await sb.from('members').select(MEMBER_COLUMNS)) || [];
+      if (token !== enterToken) return;
+      list.forEach(function (m) { if (m && m.id) members.set(m.id, m); });
+      renderFamily();
+      renderAudience();
+      lastSig = null;
+      render({ hold: !isNearBottom() });
+    } catch (e) {}
+  }
+  function calledIn(m) {
+    var t = String(m.body || ''), from = members.get(m.sender_id);
+    if (!from || from.role !== 'owner' || m.is_deleted || t.indexOf('@') < 0) return [];
+    return aiList().filter(function (a) { return t.indexOf('@' + a.display_name) >= 0 || t.indexOf('@' + ALL) >= 0; });
+  }
+  /* 불렀지만 아직 답하지 않은 동료. 실제로 올라온 답글만 보고 판단한다 */
+  function waitingFor(m, s) {
+    var age = Date.now() - ms(m.created_at);
+    if (age > CALL_MS) return null;
+    var who = calledIn(m).filter(function (a) { var got = false; s.msgs.forEach(function (x) { if (x.reply_to === m.id && x.sender_id === a.id) got = true; }); return !got; });
+    if (!who.length) return null;
+    var late = who.filter(function (a) { return age > (PACE[a.display_name] ? PACE[a.display_name] * 90000 : WAIT_MS); });
+    return { wait: who.filter(function (a) { return late.indexOf(a) < 0; }), late: late };
+  }
+  function names(list) { return list.map(function (a) { var p = PACE[a.display_name]; return a.display_name + (p ? '(' + (p < 60 ? p + '분' : '한 시간') + ' 안팎)' : ''); }).join(', '); }
   function memberById(id) { return members.get(id) || { id: id, display_name: '알 수 없는 멤버', role: 'member', color: '#8a94a8', is_active: false }; }
   function isEdited(m) { return !!(m.updated_at && m.created_at) && (ms(m.updated_at) - ms(m.created_at)) > 1000; }
   function face(member, className) {
@@ -828,6 +878,7 @@ a{color:inherit}
     jumpNew.hidden = jumpBack.hidden = true;
     composerInput.value = '';
     composerInput.disabled = false;
+    closeMention();
     composerBanner.hidden = true;
     bannerText.textContent = '';
     setComposerError('');
@@ -881,14 +932,26 @@ a{color:inherit}
         li.appendChild(el('b', '', m.display_name));
         li.appendChild(el('span', 'badge badge--' + role, ROLE_TEXT[role]));
         if (myMember && m.id === myMember.id) li.appendChild(el('span', 'me-tag', '나'));
-        if (role === 'ai') li.appendChild(el('small', '', AI_LINKED.indexOf(m.display_name) >= 0 ? '이름을 부르면 답해요' : '답장은 아직 연결 전이에요'));
+        if (role === 'ai') { var last = el('small', 'last', ''); last.dataset.member = m.id; li.appendChild(last); }
         familyList.appendChild(li);
       });
-    familyNote.textContent = '식구로 등록된 사람과 AI 동료는 모든 방의 글을 읽을 수 있어요. 읽었는지는 따로 표시하지 않아요.' + (AI_LINKED.length ? ' AI 동료는 이름을 불러야 답해요.' : '');
+    familyNote.textContent = '식구로 등록된 사람과 AI 동료는 모든 방의 글을 읽을 수 있어요. 읽었는지는 따로 표시하지 않아요.' + (aiList().length ? ' AI 동료는 방장이 @이름을 적어 부를 때 한 번 답해요. 스스로 들르는 동료는 조금 늦을 수 있어요.' : '');
   }
   function renderAudience() {
     var n = Array.from(members.values()).filter(function (m) { return m.is_active !== false; }).length;
-    audience.textContent = '등록된 식구 ' + n + '명이 읽을 수 있어요 · ' + (AI_LINKED.length ? AI_LINKED.join(', ') + '는 이름을 부르면 답해요' : '답장하는 AI 동료는 아직 없어요');
+    audience.textContent = '등록된 식구 ' + n + '명이 읽을 수 있어요 · ' + (aiList().length ? 'AI 동료는 @이름을 부르면 답해요' : '답장하는 AI 동료는 아직 없어요');
+  }
+  /* 식구 목록을 열 때, 동료가 마지막으로 말한 때를 읽어 온다 */
+  function loadLast() {
+    var token = enterToken;
+    Array.prototype.forEach.call(familyList.querySelectorAll('.last'), async function (n) {
+      try {
+        var r = must(await sb.from('messages').select('id, created_at').eq('sender_id', n.dataset.member).order('created_at', { ascending: false }).limit(1)) || [];
+        if (token !== enterToken) return;
+        var d = r[0] && toDate(r[0].created_at);
+        n.textContent = d ? '마지막 말 ' + (dateKey(d) === dateKey(new Date()) ? '' : (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ') + fmtTime(d) : '아직 말한 적이 없어요';
+      } catch (e) {}
+    });
   }
   function greeting() {
     var h = new Date().getHours();
@@ -979,6 +1042,7 @@ a{color:inherit}
         ch.forEach(function (r) { if (s.msgs.has(r.id)) put(s, r); });
       }
       s.loaded = true;
+      knowMembers(rows);
       settleQueue(roomId);
       if (roomId === currentRoomId) {
         render({ first: !!opts.first, incoming: !!had && newest(s) && newest(s).id !== had.id && newest(s).sender_id !== (myMember && myMember.id) });
@@ -1095,8 +1159,9 @@ a{color:inherit}
     messagesEl.scrollTop += n.getBoundingClientRect().top - messagesEl.getBoundingClientRect().top - a.dy;
     return true;
   }
+  function waitSig(s, list) { return list.slice(-40).map(function (m) { var w = waitingFor(m, s); return w ? m.id + w.wait.length + '/' + w.late.length : ''; }).join(''); }
   function sigOf(s, list) {
-    return list.map(function (m) { return m.id + '|' + (m.updated_at || '') + '|' + (m.is_deleted ? 1 : 0); }).join(',') + '#' + s.more + s.busy + confirmDeleteId + '#' + s.queue.map(function (q) { return q.tmp + q.state; }).join(',') + '#' + s.refs.size;
+    return list.map(function (m) { return m.id + '|' + (m.updated_at || '') + '|' + (m.is_deleted ? 1 : 0); }).join(',') + '#' + s.more + s.busy + confirmDeleteId + '#' + s.queue.map(function (q) { return q.tmp + q.state; }).join(',') + '#' + s.refs.size + '#' + waitSig(s, list);
   }
   function render(opts) {
     opts = opts || {};
@@ -1116,12 +1181,13 @@ a{color:inherit}
     }
     if (s.more) { messagesEl.appendChild(button('more btn-ghost', '지난 글 더 보기', function () { loadOlder(currentRoomId); })); paintMore(s); }
     else messagesEl.appendChild(el('p', 'first-line', '이 방의 첫 글부터 모두 읽었어요'));
-    var lastKey = null, marked = false, mine = myMember && myMember.id;
+    var lastKey = null, marked = false, prev = null, mine = myMember && myMember.id;
     list.forEach(function (m) {
       var d = toDate(m.created_at), key = dateKey(d);
-      if (key !== lastKey) { lastKey = key; messagesEl.appendChild(el('div', 'date-sep', fmtDate(d))); }
-      if (!marked && s.mark && m.sender_id !== mine && ms(m.created_at) > ms(s.mark) && (!s.markEnd || ms(m.created_at) <= ms(s.markEnd))) { marked = true; messagesEl.appendChild(el('div', 'new-sep', '여기부터 새 글')); }
-      messagesEl.appendChild(messageNode(m, s));
+      if (key !== lastKey) { lastKey = key; prev = null; messagesEl.appendChild(el('div', 'date-sep', fmtDate(d))); }
+      if (!marked && s.mark && m.sender_id !== mine && ms(m.created_at) > ms(s.mark) && (!s.markEnd || ms(m.created_at) <= ms(s.markEnd))) { marked = true; prev = null; messagesEl.appendChild(el('div', 'new-sep', '여기부터 새 글')); }
+      messagesEl.appendChild(messageNode(m, s, prev));
+      prev = m;
     });
     s.queue.forEach(function (q) { messagesEl.appendChild(pendingNode(q)); });
 
@@ -1150,15 +1216,36 @@ a{color:inherit}
     if (edited) head.appendChild(el('span', 'edited', '수정됨'));
     return head;
   }
-  function messageNode(m, s) {
+  /* 부른 이름만 다른 색으로. 글자는 늘 textContent로만 넣는다 */
+  function bodyNode(text) {
+    var box = el('div', 'msg-body'), all = active().map(function (m) { return m.display_name; }).concat([ALL]).sort(function (a, b) { return b.length - a.length; }), t = String(text == null ? '' : text), from = 0, i;
+    while ((i = t.indexOf('@', from)) >= 0) {
+      var hit = null;
+      for (var k = 0; k < all.length; k++) if (all[k] && t.substr(i + 1, all[k].length) === all[k]) { hit = all[k]; break; }
+      if (!hit) { box.appendChild(document.createTextNode(t.slice(from, i + 1))); from = i + 1; continue; }
+      box.appendChild(document.createTextNode(t.slice(from, i)));
+      box.appendChild(el('span', 'at' + (myMember && hit === myMember.display_name ? ' at--me' : ''), '@' + hit));
+      from = i + 1 + hit.length;
+    }
+    box.appendChild(document.createTextNode(t.slice(from)));
+    return box;
+  }
+  function messageNode(m, s, prev) {
     var sender = memberById(m.sender_id), mine = !!(myMember && m.sender_id === myMember.id), deleted = !!m.is_deleted;
     var row = el('article', 'msg' + (mine ? ' msg--mine' : '') + (deleted ? ' msg--deleted' : ''));
     row.dataset.id = m.id;
+    var cont = !!(prev && prev.sender_id === m.sender_id && !m.reply_to && !prev.is_deleted && !deleted && ms(m.created_at) - ms(prev.created_at) < JOIN_MS);
+    var together = !!(prev && m.reply_to && prev.reply_to === m.reply_to);
+    if (cont) row.classList.add('msg--cont');
+    if (together) row.classList.add('msg--with');
     row.appendChild(face(sender, 'msg-avatar'));
     var main = el('div', 'msg-main');
     main.appendChild(headNode(sender, mine, m.created_at, !deleted && isEdited(m)));
-    if (m.reply_to) main.appendChild(quoteNode(m.reply_to, s));
-    main.appendChild(deleted ? el('div', 'msg-body--deleted', '삭제된 메시지입니다') : el('div', 'msg-body', m.body == null ? '' : m.body));
+    if (m.reply_to && !together) main.appendChild(quoteNode(m.reply_to, s));
+    main.appendChild(deleted ? el('div', 'msg-body--deleted', '삭제된 메시지입니다') : bodyNode(m.body));
+    var w = waitingFor(m, s);
+    if (w && w.wait.length) main.appendChild(el('p', 'waiting', names(w.wait) + '의 답을 기다리는 중'));
+    if (w && w.late.length) main.appendChild(el('p', 'waiting waiting--late', names(w.late) + '의 답이 아직 없어요. 자리를 비웠을 수 있어요.'));
     if (!deleted) main.appendChild(actionsNode(m, mine));
     row.appendChild(main);
     return row;
@@ -1169,7 +1256,7 @@ a{color:inherit}
     var main = el('div', 'msg-main');
     main.appendChild(headNode(myMember, true, q.at));
     if (q.reply) main.appendChild(quoteNode(q.reply, stateOf(q.room)));
-    main.appendChild(el('div', 'msg-body', q.body));
+    main.appendChild(bodyNode(q.body));
     var foot = el('div', 'msg-actions');
     foot.appendChild(el('span', 'pend-text', q.state === 'fail' ? '아직 보내지 못했어요' : '보내는 중…'));
     if (q.state === 'fail') {
@@ -1309,6 +1396,7 @@ a{color:inherit}
   function fillComposer() {
     var s = cur();
     if (!s) return;
+    closeMention();
     composerInput.disabled = false;
     composerInput.value = s.edit ? s.edit.t : s.draft.t;
     composerSend.textContent = s.edit ? '저장' : '전송';
@@ -1330,6 +1418,8 @@ a{color:inherit}
     s.edit = null;
     s.draft.r = m.id;
     s.draft.n = memberById(m.sender_id).display_name;
+    /* AI 동료의 글에 이어 말할 때는 이름을 미리 적어 둔다 */
+    if (myMember.role === 'owner' && !s.draft.t.trim() && memberById(m.sender_id).role === 'ai') s.draft.t = '@' + s.draft.n + ' ';
     saveDraft(currentRoomId);
     fillComposer();
     focusComposer();
@@ -1360,6 +1450,61 @@ a{color:inherit}
     var len = composerInput.value.length;
     charCount.hidden = len < 1500;
     charCount.textContent = len < 1500 ? '' : len + ' / ' + MAX_BODY + '자';
+  }
+
+  /* ── 이름 고르기 ── */
+  var mentionAt = 0, mentionFrom = -1;
+  function mentionWord() {
+    var c = composerInput.selectionStart, m = /(^|\s)@([^\s@]{0,12})$/.exec(composerInput.value.slice(0, c));
+    return m ? { from: c - m[2].length - 1, word: m[2] } : null;
+  }
+  function closeMention() { mentionBox.hidden = true; mentionBox.replaceChildren(); mentionFrom = -1; composerInput.removeAttribute('aria-activedescendant'); }
+  function openMention() {
+    var w = mentionWord(), list = [];
+    if (w && !composerInput.disabled) {
+      list = active().filter(function (m) { return !myMember || m.id !== myMember.id; }).sort(byFace).map(function (m) { return { n: m.display_name, m: m }; });
+      if (aiList().length > 1) list.unshift({ n: ALL, m: null });
+      list = list.filter(function (x) { return x.n.indexOf(w.word) === 0 && x.n !== w.word; });
+    }
+    if (!list.length) { closeMention(); return; }
+    if (mentionFrom !== w.from) mentionAt = 0;
+    mentionFrom = w.from;
+    mentionAt = Math.min(mentionAt, list.length - 1);
+    mentionBox.replaceChildren();
+    list.forEach(function (x, i) {
+      var b = button('pick' + (i === mentionAt ? ' on' : ''), '', function () { pickMention(x.n); });
+      b.id = 'pick' + i;
+      b.tabIndex = -1;
+      b.setAttribute('role', 'option');
+      b.setAttribute('aria-selected', String(i === mentionAt));
+      b.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+      if (x.m) b.appendChild(face(x.m, 'msg-avatar')); else b.appendChild(el('span', 'msg-avatar all', String(aiList().length)));
+      b.appendChild(el('span', '', x.n));
+      mentionBox.appendChild(b);
+    });
+    mentionBox.hidden = false;
+    composerInput.setAttribute('aria-activedescendant', 'pick' + mentionAt);
+  }
+  function pickMention(name) {
+    var w = mentionWord();
+    if (!w) return;
+    var v = composerInput.value, c = composerInput.selectionStart, rest = v.slice(c).replace(/^ /, ''), put2 = v.slice(0, w.from) + '@' + name + ' ';
+    composerInput.value = put2 + rest;
+    composerInput.focus({ preventScroll: true });
+    composerInput.setSelectionRange(put2.length, put2.length);
+    closeMention();
+    composerInput.dispatchEvent(new Event('input'));
+  }
+  function mentionKey(e) {
+    if (mentionBox.hidden || e.isComposing || e.keyCode === 229) return false;
+    var l = mentionBox.children, on = l[mentionAt];
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { mentionAt = (mentionAt + 1) % l.length; openMention(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { mentionAt = (mentionAt + l.length - 1) % l.length; openMention(); }
+    else if ((e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey) || e.key === 'Tab') on.click();
+    else if (e.key === 'Escape') { closeMention(); e.stopPropagation(); }
+    else return false;
+    e.preventDefault();
+    return true;
   }
 
   /* 보낸 글은 바로 목록에 ‘보내는 중’으로 옮기고 입력칸을 비운다. 그래서 기다리는 동안 다음 문장을 써도 지워지지 않는다 */
@@ -1535,6 +1680,7 @@ a{color:inherit}
   function onChange(payload) {
     var row = payload && payload.new, type = payload && payload.eventType;
     if (!row || !row.id || !row.room_id || (type !== 'INSERT' && type !== 'UPDATE')) return;
+    knowMembers([row]);
     var here = row.room_id === currentRoomId, mine = myMember && row.sender_id === myMember.id, s = states.get(row.room_id);
     if (s && s.loaded && (type === 'INSERT' || s.msgs.has(row.id) || s.refs.has(row.id))) {
       if (type === 'UPDATE' && !s.msgs.has(row.id)) { s.refs.set(row.id, row); lastSig = null; }
@@ -1607,7 +1753,7 @@ a{color:inherit}
     logoutBtn.addEventListener('click', function () { if (!logoutBtn.classList.contains('sure')) { askLogout(true); return; } askLogout(false); signOutHere(); });
 
     findBtn.addEventListener('click', function () { toggle(findPanel, findBtn, findInput); });
-    familyBtn.addEventListener('click', function () { toggle(familyPanel, familyBtn); });
+    familyBtn.addEventListener('click', function () { toggle(familyPanel, familyBtn); if (!familyPanel.hidden) loadLast(); });
     sizeBtn.addEventListener('click', function () { var near = isNearBottom(); setSize(((+root.dataset.size || 0) + 1) % 3); autoGrow(); if (near) toBottom(); });
     findForm.addEventListener('submit', function (e) { e.preventDefault(); find(); });
     findDate.addEventListener('change', function () { if (findDate.value) find(); });
@@ -1621,9 +1767,11 @@ a{color:inherit}
       autoGrow();
       updateSend();
       updateCounter();
+      openMention();
       if (composerError.textContent && !composerFix.children.length) setComposerError('');
     });
     composerInput.addEventListener('keydown', function (e) {
+      if (mentionKey(e)) return;
       if (e.key === 'Escape' && !e.isComposing) { if (!composerBanner.hidden) { e.preventDefault(); cancelBanner(); } return; }
       if (e.key !== 'Enter') return;
       if (e.isComposing || e.keyCode === 229) return;
@@ -1632,6 +1780,16 @@ a{color:inherit}
       e.preventDefault();
       submitComposer();
     });
+    atBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+    atBtn.addEventListener('click', function () {
+      if (!mentionBox.hidden) { closeMention(); return; }
+      var c = document.activeElement === composerInput ? composerInput.selectionStart : composerInput.value.length, v = composerInput.value, a = v.slice(0, c), put3 = a + (a && !/\s$/.test(a) ? ' @' : '@');
+      composerInput.value = put3 + v.slice(c);
+      composerInput.focus({ preventScroll: true });
+      composerInput.setSelectionRange(put3.length, put3.length);
+      composerInput.dispatchEvent(new Event('input'));
+    });
+    composerInput.addEventListener('blur', function () { setTimeout(function () { if (document.activeElement !== composerInput) closeMention(); }, 150); });
     /* 읽으려고 누른 단추이므로 키보드를 부르지 않는다 */
     jumpNew.addEventListener('click', function () { toBottom(); markSeen(); });
     jumpBack.addEventListener('click', goBack);
@@ -1659,6 +1817,8 @@ a{color:inherit}
     composerInput.addEventListener('focus', function () { setTimeout(fitView, 60); });
     composerInput.addEventListener('blur', function () { setTimeout(fitView, 60); });
 
+    /* 기다림이 길어지면 문구를 바꾼다 */
+    setInterval(function () { if (myMember && cur() && !document.hidden && messagesEl.querySelector('.waiting')) render({ hold: !isNearBottom() }); }, 10000);
     setInterval(function () {
       if (document.visibilityState !== 'visible' || !currentRoomId || !myMember) return;
       refresh(currentRoomId, { quiet: true });
