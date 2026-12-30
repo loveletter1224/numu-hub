@@ -121,7 +121,7 @@ a{color:inherit}
   font-size:clamp(26px,5.2vw,33px);font-weight:800;letter-spacing:-.02em;line-height:1.25;color:var(--cream);
 }
 .lantern{font-size:.86em;line-height:1;filter:drop-shadow(0 0 12px rgb(var(--am) / .55))}
-.subtitle{margin:10px 0 24px;text-align:center;font-size:14.5px;line-height:1.55;color:var(--cream-70);word-break:keep-all}
+@media (max-width:560px){.ask-bar p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}}.welcome{margin:12px 0 0;text-align:center;font-size:16px;font-weight:600;line-height:1.55;word-break:keep-all}.login-guest{margin:6px 0 0;text-align:center;font-size:13.5px;line-height:1.5;color:var(--muted);word-break:keep-all}.guest-link{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}.guest-link:focus-visible{outline:2px solid var(--amber);outline-offset:2px}.subtitle{margin:6px 0 24px;text-align:center;font-size:14.5px;line-height:1.55;color:var(--cream-70);word-break:keep-all}
 .field{display:block;margin-bottom:14px}
 .field-label{display:block;margin-bottom:6px;font-size:13px;font-weight:700;color:var(--cream-70);letter-spacing:.01em}
 .input{
@@ -405,6 +405,7 @@ a{color:inherit}
 /* ── 8판: 작은 글씨 키우기, 답하는 때, 먼저 건넨 말 ── */
 .family-list li{flex-wrap:wrap;row-gap:0}.family-list .habit{flex-basis:100%;margin:-4px 0 8px 41px;font-size:13px;line-height:1.5;color:var(--muted);word-break:keep-all}
 @media (max-width:560px){.wide-only{display:none}}
+/* 8.6판: 보내지 못한 글 모두 되살리기, 부르는 이름 확인, 돌아왔을 때 식구 확인 뒤에 열기, 호칭과 인사 줄 */
 /* 8.4판: 정해 주실 것, 다시 부르기, 폴더 이름표 */
 #today-btn{position:relative}
 .ask-count{position:absolute;top:-7px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#a8431c;color:#fff;font-size:13px;line-height:20px;font-weight:700;text-align:center}
@@ -443,6 +444,7 @@ a{color:inherit}
     <section class="login-card" aria-labelledby="login-title">
       <p class="login-eyebrow">누무 마을 · 사랑방</p>
       <h1 id="login-title"><span class="lantern" aria-hidden="true">🏮</span>누무 사랑방</h1>
+      <p class="welcome">어서 오세요. 신발은 섬돌에 벗어 두세요.</p>
       <p class="subtitle">허용된 식구만 들어오는 조용한 대화방<br><small>여기서 나눈 글은 공개 마을에 걸리지 않아요</small></p>
 
       <form id="login-form" novalidate>
@@ -463,6 +465,7 @@ a{color:inherit}
       </form>
 
       <p class="login-note">비밀번호 재설정은 관리자에게 문의하세요</p>
+      <p class="login-guest">식구가 아니어도 마을은 누구나 둘러볼 수 있어요. <a class="guest-link" href="/#/bul">모닥불 구경하러 가기</a></p>
     </section>
   </div>
 
@@ -827,11 +830,12 @@ a{color:inherit}
   function stateOf(id) {
     var s = states.get(id);
     if (!s) {
-      s = { msgs: new Map(), more: true, loaded: false, busy: false, token: 0, top: 0, stick: true, mark: null, refs: new Map(), asked: new Set(), draft: { t: '', r: null, n: '' }, edit: null, queue: [], files: [], dig: new Map(), full: new Set() };
+      s = { msgs: new Map(), more: true, loaded: false, busy: false, token: 0, top: 0, stick: true, mark: null, refs: new Map(), asked: new Set(), draft: { t: '', r: null, n: '' }, edit: null, queue: [], files: [], dig: new Map(), full: new Set(), claim: new Set() };
       try {
         var d = JSON.parse(store.get('sessionStorage', draftKey(id)) || 'null');
         if (d && typeof d.t === 'string') s.draft = { t: d.t.slice(0, MAX_BODY), r: typeof d.r === 'string' ? d.r : null, n: String(d.n || '').slice(0, 40) };
-        if (d && Array.isArray(d.q)) d.q.slice(0, 20).forEach(function (q) {
+        if (d && Array.isArray(d.c)) d.c.forEach(function (x) { if (typeof x === 'string') s.claim.add(x); });
+        if (d && Array.isArray(d.q)) d.q.forEach(function (q) {   /* 8.6판: 남긴 글은 수를 자르지 않고 모두 되살린다 */
           if (q && typeof q.b === 'string' && q.b) s.queue.push({ tmp: 'p' + (++tmpSeq), room: id, body: q.b.slice(0, MAX_BODY), reply: typeof q.r === 'string' ? q.r : null, replyName: String(q.n || '').slice(0, 40), state: 'fail', tried: true, at: String(q.t || new Date().toISOString()), after: String(q.a || '') });
         });
       } catch (e) {}
@@ -844,9 +848,10 @@ a{color:inherit}
   /* 쓰던 글과 아직 닿지 않은 글을 한 통씩 따로 이 탭에 남긴다 */
   function saveDraft(id) {
     var s = stateOf(id), o = { t: s.draft.t, r: s.draft.r, n: s.draft.n };
-    if (s.queue.length) o.q = s.queue.map(function (q) { return { b: q.body, r: q.reply, n: q.replyName, t: q.at, a: q.after }; });
-    if (o.t || o.r || o.q) store.set('sessionStorage', draftKey(id), JSON.stringify(o));
-    else store.del('sessionStorage', draftKey(id));
+    if (s.queue.length) { o.q = s.queue.map(function (q) { return { b: q.body, r: q.reply, n: q.replyName, t: q.at, a: q.after }; }); if (s.claim.size) o.c = Array.from(s.claim).slice(-200); }
+    /* 8.6판: 남겼는지를 돌려준다. 남기지 못한 글은 보내지 않는다 */
+    if (o.t || o.r || o.q) return store.set('sessionStorage', draftKey(id), JSON.stringify(o));
+    store.del('sessionStorage', draftKey(id)); return true;
   }
   function keepUnsent() { if (myMember) states.forEach(function (s, id) { saveDraft(id); }); }
   function wipeDrafts() {
@@ -1035,6 +1040,7 @@ a{color:inherit}
     seen = {};
     confirmDeleteId = null;
     sendingNow = savingEdit = false;
+    checking = unsure = false; rePending = null; reSeq++;
     closePanels();
     findInput.value = findDate.value = '';
     findList.replaceChildren();
@@ -1117,9 +1123,12 @@ a{color:inherit}
     if (!myMember) return;
     var s = cur(), n = active().length;
     audience.replaceChildren();
+    if (checking) { audience.textContent = '식구 정보를 확인하고 있어요'; return; }
+    if (unsure) { audience.textContent = '식구 정보를 확인하지 못했어요'; return; }
     if (!isOwner() || !s || s.edit) { audience.textContent = '등록된 식구 ' + n + '명이 볼 수 있어요'; return; }
     var t = composerInput.value, g = target(t || (s.files.length ? '사진' : '글'), s.draft.r, s), odd = (t.match(/@([가-힣A-Za-z]{2,12})/g) || []).filter(function (x) { return x.indexOf('@' + ALL) !== 0 && !active().some(function (a) { return x.indexOf('@' + a.display_name) === 0; }); })[0];
     var put = function (head, tail, c) { var b = el('b', c || '', head); audience.appendChild(b); audience.appendChild(document.createTextNode(tail)); };
+    var nc = nameCheck(t); if (!nc.ok) { put('이름을 다시 골라 주세요', ' · ' + nameWhy(nc), 'warn'); return; }   /* 8.6판 */
     if (g.talk) put('대화할 이름이나 @모두를 골라 주세요', '', 'warn');
     else if (odd && !g.who.length) put(odd, '은(는) 없는 이름이에요', 'warn');
     else if (g.all) put('모든 지기에게', ' 가요 · ' + (odd ? odd + '은(는) 없는 이름이에요' : '한두 명에게만 하려면 @이름'));
@@ -1139,8 +1148,8 @@ a{color:inherit}
     });
   }
   function greeting() {
-    var h = new Date().getHours();
-    return h < 5 ? '늦은 밤이에요. 불은 켜 두었어요.' : h < 11 ? '좋은 아침이에요.' : h < 17 ? '잘 지내고 있나요?' : h < 22 ? '오늘 하루는 어땠나요?' : '편안한 밤이에요.';
+    var h = new Date().getHours(), n = myMember && typeof myMember.display_name === 'string' ? myMember.display_name.trim() : '', w = n ? ', ' + n + (isOwner() && !/님$/.test(n) ? '님' : '') : '';
+    return h < 5 ? '늦은 밤이에요' + w + '. 불은 켜 두었어요.' : h < 11 ? '좋은 아침이에요' + w + '.' : h < 17 ? '잘 지내고 있나요' + w + '?' : h < 22 ? '오늘 하루는 어땠나요' + w + '?' : '편안한 밤이에요' + w + '.';
   }
   /* 공개 담벼락에서 오늘의 물음만 읽어 온다. 사랑방의 글은 밖으로 보내지 않는다 */
   function loadAsk() {
@@ -1151,7 +1160,7 @@ a{color:inherit}
     window.fetch('/wall.json', { cache: 'no-store', credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (a) {
       if (!myMember || !Array.isArray(a)) return;
       var q = a.filter(function (m) { return m && m.kind === '질문' && typeof m.text === 'string'; }).pop();
-      if (q) askText.textContent = greeting() + ' 오늘의 물음, “' + oneLine(q.text).slice(0, 120) + '”';
+      if (q) { var qt = oneLine(q.text), full = greeting() + ' 오늘의 물음, “' + (qt.length > 120 ? qt.slice(0, 119).trim() + '…' : qt) + '”'; askText.textContent = full; askText.title = full; }
     }).catch(function () {});
   }
 
@@ -1464,6 +1473,43 @@ a{color:inherit}
   function calls(body, name) { var b = String(body || ''); return b.indexOf('@' + name) >= 0 || b.indexOf('@모두') >= 0; }
   /* 다리의 noName처럼 지금 쉬는 지기의 이름도 센다 */
   function callsAny(body) { return Array.from(members.values()).some(function (a) { return a.role === 'ai' && String(body || '').indexOf('@' + a.display_name) >= 0; }); }
+  /* 8.6판: 보내기 전에 부르는 이름을 한 번 더 읽는다. 지난 글을 읽는 법(target)은 다리와 같게 그대로 둔다.
+     이름 뒤에는 조사만 붙을 수 있다. 없는 이름, 쉬는 지기, @만 적은 꼴은 모두에게 보내지 않고 다시 고르게 한다 */
+  var JOSA = /^(?:님)?(?:에게(?:도|는|만)?|한테(?:도|는|만)?|께(?:서|도|는)?|이랑|랑|하고|이?야|아|은|는|이|가|을|를|와|과|도|만|의|씨)?요?$/;
+  function nameCheck(body) {
+    var t = noFiles(plain(body)), re = /(^|[\s(\[「『"'“‘,.!?…:;·])@([^\s@,.!?…:;·()\[\]「」『』"'“”‘’]*)/g, m, bad = [], who = [], all = false, every = Array.from(members.values());
+    while ((m = re.exec(t))) {
+      var w = m[2];
+      if (!w) { bad.push({ w: '@', why: 'empty' }); continue; }
+      var name = [ALL].concat(every.map(function (a) { return a.display_name; })).filter(function (n) { return n && w.indexOf(n) === 0 && JOSA.test(w.slice(n.length)); }).sort(function (a, b) { return b.length - a.length; })[0];
+      if (!name) { bad.push({ w: '@' + w, why: 'none', near: nearNames(w) }); continue; }
+      if (name === ALL) { all = true; continue; }
+      var mem = every.filter(function (a) { return a.display_name === name; })[0];
+      if (mem.is_active === false) { bad.push({ w: '@' + w, why: 'rest', near: [] }); continue; }
+      if (mem.role === 'ai' && who.indexOf(mem) < 0) who.push(mem);
+    }
+    return { ok: !bad.length, bad: bad, who: who, all: all };
+  }
+  function nearNames(w) {
+    return aiList().map(function (a) { return a.display_name; }).filter(function (n) {
+      if (w.indexOf(n) === 0 || n.indexOf(w) === 0) return true;
+      if (Math.abs(n.length - w.length) > 1) return false;
+      var i = 0, j = 0, d = 0; while (i < n.length && j < w.length) { if (n[i] === w[j]) { i++; j++; } else { d++; if (n.length > w.length) i++; else if (n.length < w.length) j++; else { i++; j++; } } }
+      return d + (n.length - i) + (w.length - j) <= 1;
+    }).slice(0, 3);
+  }
+  function nameWhy(nc) {
+    var b = nc.bad[0];
+    return b.why === 'empty' ? '@ 뒤에 이름을 골라 주세요.' : b.why === 'rest' ? b.w + '은(는) 지금 쉬고 있어요.' : b.w + '은(는) 없는 이름이에요.' + (b.near.length ? ' 혹시 ' + b.near.join(', ') + '인가요?' : '');
+  }
+  /* 고를 이름을 단추로 보여 준다. 누르면 그 자리의 글자만 바꾸고 보내지는 않는다 */
+  function nameAsk(nc) {
+    var b = nc.bad[0];
+    setComposerError('보내지 않았어요. 이름을 다시 골라 주세요.', (b.near || []).map(function (n) {
+      return ['@' + n + ' 넣기', function () { var v = composerInput.value, i = v.indexOf(b.w); if (i >= 0) { composerInput.value = v.slice(0, i) + '@' + n + ' ' + v.slice(i + b.w.length).replace(/^ /, ''); composerInput.dispatchEvent(new Event('input', { bubbles: true })); } setComposerError(''); focusComposer(); }];
+    }));
+    renderAudience();
+  }
   /* 이름 없이 단 답글도 다리는 부름으로 치므로, 화면의 부름 셈(calledIn)을 그대로 쓴다 */
   function calledAgain(m, s, rows) { return (rows || sorted(s)).some(function (x) { return (x.reply_to === m.reply_to || x.reply_to === m.id) && !x.is_deleted && roleOf(x.sender_id) === 'owner' && ms(x.created_at) > ms(m.created_at) && calledIn(x, s).some(function (a) { return a.id === m.sender_id; }); }); }
   /* 쉬는 지기까지 모두. 초안을 보내기 전에 돌아올 수 있다 */
@@ -1644,7 +1690,10 @@ a{color:inherit}
     if (!isOwner()) recent = new Map();
     renderAudience(); drawFiles(); drawDevice(); lastSig = null; render({ hold: true }); drawAsks(true); if (isOwner()) loadAsks();
   }
-  function isOwner() { return !!myMember && myMember.role === 'owner'; }
+  /* 8.6판: 방장은 확인이 끝났고, 쉬는 중이 아니고, 역할이 방장일 때만이다 */
+  var checking = false, unsure = false, reSeq = 0, rePending = null;
+  function isOwner() { return !!myMember && myMember.role === 'owner' && myMember.is_active !== false && !checking && !unsure; }
+  function ownerView() { if (!myMember) return; if (!isOwner()) recent = new Map(); renderAudience(); drawFiles(); drawDevice(); lastSig = null; render({ hold: true }); drawAsks(true); if (isOwner()) loadAsks(); }
   function uuid() { return crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, function (c) { return (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16); }); }
   function addFiles(list) {
     var s = cur();
@@ -2184,10 +2233,16 @@ a{color:inherit}
     if (composerInput.value.trim().length > room4()) { setComposerError('지금은 ' + room4() + '자까지 보낼 수 있어요.' + (s.files.length ? ' 붙인 파일이 있으면 조금 줄어요.' : '')); return; }
     setComposerError('');
     if (s.edit) { saveEdit(s, body); return; }
+    if (isOwner()) { var nc = nameCheck(body); if (!nc.ok) { nameAsk(nc); return; } }   /* 8.6판: 이름이 분명하지 않으면 보내지 않는다 */
     var n = newest(s);
-    s.queue.push({ tmp: 'p' + (++tmpSeq), room: currentRoomId, body: body, reply: s.draft.r, replyName: s.draft.n, state: 'wait', at: new Date().toISOString(), after: n ? n.created_at : '' });
+    var item = { tmp: 'p' + (++tmpSeq), room: currentRoomId, body: body, reply: s.draft.r, replyName: s.draft.n, state: 'wait', at: new Date().toISOString(), after: n ? n.created_at : '' }, keepD = s.draft, keepF = s.files;
+    s.queue.push(item);
     s.draft = { t: '', r: null, n: '' }; s.files = [];
-    saveDraft(currentRoomId);
+    if (!saveDraft(currentRoomId)) {   /* 8.6판: 이 탭에 남기지 못하면 보내지 않고 입력칸에 그대로 둔다 */
+      s.queue = s.queue.filter(function (x) { return x !== item; }); s.draft = keepD; s.files = keepF;
+      setComposerError('이 탭에 저장하지 못했어요. 글을 복사해 두세요.');
+      return;
+    }
     fillComposer();
     render({ bottom: true });
     focusComposer();
@@ -2200,14 +2255,21 @@ a{color:inherit}
   }
   function dropFromQueue(q) { var s = stateOf(q.room); s.queue = s.queue.filter(function (x) { return x !== q; }); saveDraft(q.room); }
   async function pump() {
-    if (sendingNow) return;
+    if (sendingNow || checking || unsure) return;   /* 8.6판: 식구 확인이 끝나기 전에는 보내지 않는다 */
     var q = nextInQueue(), token = enterToken;
     if (!q) return;
+    /* 8.6판: 기다리는 사이 지기가 쉬게 되었거나 이름이 달라졌으면 보내지 않고 다시 묻는다 */
+    if (isOwner()) { var nc = nameCheck(q.body); if (!nc.ok) { q.state = 'fail'; if (q.room === currentRoomId) { render({ hold: true }); setComposerError('부른 이름을 다시 확인해 주세요. ' + nameWhy(nc)); } pump(); return; } }
     sendingNow = true;
     q.state = 'send';
     try {
       /* 다시 보내는 글은, 지난번에 이미 닿았는지부터 확인한다 */
-      if (q.tried) { await refresh(q.room, { quiet: true }); if (token !== enterToken) return; if (stateOf(q.room).queue.indexOf(q) < 0) return; }
+      if (q.tried) {
+        var seen = await refresh(q.room, { quiet: true }); if (!seen && token === enterToken) seen = await refresh(q.room, { quiet: true });
+        if (token !== enterToken) return; if (stateOf(q.room).queue.indexOf(q) < 0) return;
+        /* 8.6판: 먼저 보낸 글이 닿았는지 확인하지 못했으면 또 보내지 않는다 */
+        if (!seen) { q.state = 'fail'; if (q.room === currentRoomId) { render({ hold: true }); setComposerError('먼저 보낸 글이 닿았는지 확인하지 못했어요. 잠시 뒤 「다시 보내기」를 눌러 주세요.'); } return; }
+      }
       q.tried = true;
       var out = q.tail ? q.body + q.tail : await seal(q.room, q.reply, q.body);
       if (token !== enterToken) return;
@@ -2216,6 +2278,7 @@ a{color:inherit}
       var rows = must(res) || [];
       dropFromQueue(q);
       var s = stateOf(q.room);
+      rows.forEach(function (r) { if (r && r.id) s.claim.add(r.id); });   /* 8.6판: 이 글로 닿은 것은 다른 대기 글의 도착으로 세지 않는다 */
       if (s.loaded) rows.forEach(function (r) { put(s, r); });
       if (q.room === currentRoomId) render({ bottom: isNearBottom() });
     } catch (err) {
@@ -2234,11 +2297,14 @@ a{color:inherit}
   function settleQueue(roomId) {
     var s = stateOf(roomId), mine = myMember && myMember.id;
     if (!s.queue.length) return;
+    var before = s.queue.length;
     s.queue = s.queue.filter(function (q) {
       if (!q.tried) return true;
-      var hit = sorted(s).some(function (m) { return m.sender_id === mine && m.body === q.body && (m.reply_to || null) === (q.reply || null) && (!q.after || ms(m.created_at) > ms(q.after)) && !m.claimed && (m.claimed = true); });
+      /* 8.6판: 닿은 글 하나는 대기 글 하나만 거둔다. 어느 글을 셌는지는 새로 열어도 잊지 않는다 */
+      var hit = sorted(s).some(function (m) { return m.sender_id === mine && m.body === q.body && (m.reply_to || null) === (q.reply || null) && (!q.after || ms(m.created_at) > ms(q.after)) && !s.claim.has(m.id) && !!s.claim.add(m.id); });
       return !hit;
     });
+    if (s.queue.length !== before) saveDraft(roomId);
   }
 
   async function saveEdit(s, body) {
@@ -2368,23 +2434,55 @@ a{color:inherit}
   /* 화면으로 돌아왔거나 인터넷이 이어졌을 때: 글을 다시 읽고, 살아 있는 연결이면 표시도 되돌린다 */
   /* 오래 비웠다 돌아오면 지금도 식구인지 다시 확인한다. 연결 문제라면 화면을 그대로 둔다 */
   var awayAt = 0, AWAY_MS = 300000;
-  async function recheck() {
-    var token = enterToken;
-    try {
-      var id = must(await sb.rpc('my_member_id'));
-      if (token !== enterToken) return;
-      if (!id) { await signOutHere('허용된 멤버만 들어올 수 있어요.'); return; }
-      var list = must(await sb.from('members').select(MEMBER_COLUMNS)) || [];
-      if (token !== enterToken || !list.length) return;
-      members = new Map(list.map(function (m) { return [m.id, m]; }));
-      renderFamily(); renderAudience(); sameMe();
-    } catch (err) { if (token === enterToken && isAuthError(err)) forceReauth(); }
+  /* 8.6판: 확인하는 동안은 방장 화면과 보내기를 접어 두고, 결과를 돌려준다. ok 확인됨 · retry 확인하지 못함 · out 자격이 끝남 · old 지난 확인 */
+  function recheck() {
+    if (rePending) return rePending;   /* 같은 때에 여러 번 불려도 한 번만 확인한다 */
+    var token = enterToken, seq = ++reSeq, was = isOwner();
+    checking = true; if (was) ownerView(); else renderAudience();
+    var p = rePending = (async function () {
+      try {
+        var id = must(await sb.rpc('my_member_id'));
+        if (token !== enterToken || seq !== reSeq) return 'old';
+        if (!id) { await signOutHere('허용된 멤버만 들어올 수 있어요.'); return 'out'; }
+        if (!myMember || id !== myMember.id) { await signOutHere('다시 로그인해 주세요.'); return 'out'; }
+        var list = must(await sb.from('members').select(MEMBER_COLUMNS)) || [];
+        if (token !== enterToken || seq !== reSeq) return 'old';
+        var me = list.filter(function (m) { return m && m.id === id; })[0];
+        if (me && me.is_active === false) { await signOutHere('허용된 멤버만 들어올 수 있어요.'); return 'out'; }
+        if (!me) return 'retry';   /* 명단이 비었거나 내가 없으면 확인하지 못한 것으로 둔다. 앞의 역할을 이어 쓰지 않는다 */
+        members = new Map(list.map(function (m) { return [m.id, m]; }));
+        myMember = me;
+        return 'ok';
+      } catch (err) { if (token === enterToken && isAuthError(err)) { forceReauth(); return 'out'; } return token === enterToken && seq === reSeq ? 'retry' : 'old'; }
+    })().then(function (res) {
+      if (rePending === p) rePending = null;
+      if (seq !== reSeq) return 'old';
+      checking = false;
+      if (token !== enterToken || res === 'old' || res === 'out') return res;
+      unsure = res !== 'ok';
+      renderFamily(); ownerView();
+      if (unsure) setComposerError('식구 정보를 확인하지 못했어요. 다시 확인할게요.', [['다시 확인', function () { setComposerError(''); comeBack(true); }]]);
+      else if (composerError.textContent.indexOf('식구 정보를 확인하지 못했어요') === 0) setComposerError('');
+      return res;
+    });
+    return p;
   }
-  function comeBack() {
+  function comeBack(force) {
     if (document.visibilityState !== 'visible') { awayAt = awayAt || Date.now(); return; }
     if (!myMember) return;
-    if (awayAt && Date.now() - awayAt > AWAY_MS) recheck();
+    /* 오래 비웠거나, 연결이 다시 이어졌거나, 뒤로 가기로 되살아났거나, 앞의 확인이 끝나지 않았으면 먼저 식구인지 확인한다 */
+    var need = force === true || unsure || (awayAt && Date.now() - awayAt > AWAY_MS);
     awayAt = 0;
+    if (need || checking) {
+      var token = enterToken, p = recheck();
+      if (p.going) return;   /* 같은 확인에 이어 가기는 한 번만 건다 */
+      p.going = true;
+      p.then(function (res) { if (res === 'ok' && token === enterToken && myMember) carryOn(); });
+      return;
+    }
+    carryOn();
+  }
+  function carryOn() {
     var joined = channel && channel.state === 'joined' && subState === 'connected';
     if (!joined) subscribe();
     if (currentRoomId) refresh(currentRoomId, { quiet: !!joined }).then(function (ok) { if (ok && joined && subState === 'connected') setLiveStatus('connected'); });
@@ -2503,7 +2601,7 @@ a{color:inherit}
     view.addEventListener('close', function () { var v = viewing; viewing = null; $('view-img').removeAttribute('src'); if (!v) return; var n = v.from && v.from.isConnected ? v.from : document.querySelector('.pic[data-path="' + v.list[v.i].path + '"]'); if (n) n.focus({ preventScroll: true }); });
     deviceBtn.addEventListener('click', function () { if (myKey) askTrust(); else makeKey(); });
     document.addEventListener('visibilitychange', comeBack);
-    window.addEventListener('online', comeBack);
+    window.addEventListener('online', function () { comeBack(true); });
     window.addEventListener('offline', function () { if (myMember) setLiveStatus('offline'); });
     /* 뒤로 가기로 되살아난 화면은 로그인을 다시 확인하기 전까지 가려 둔다 */
     window.addEventListener('pagehide', function () { if (myMember) { rememberPlace(); keepUnsent(); root.classList.add('veil'); } });
@@ -2516,7 +2614,7 @@ a{color:inherit}
         if (!id || !myMember || id !== myMember.id) { await signOutHere('다시 로그인해 주세요.'); return; }
         root.classList.remove('veil');
         states.forEach(function (s, k) { saveDraft(k); });
-        comeBack();
+        comeBack(true);
       } catch (err) { if (isAuthError(err)) await forceReauth(); else showRetry(); }
     });
     if (window.visualViewport) { window.visualViewport.addEventListener('resize', fitView); window.visualViewport.addEventListener('scroll', fitView); }
