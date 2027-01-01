@@ -590,7 +590,7 @@ a{color:inherit}
   var PAGE = 100;              /* 한 번에 읽는 글 */
   var FIND_MAX = 40;           /* 찾기 결과 */
   var MAX_BODY = 1850;         /* 끝에 붙는 도장 자리를 남긴다 */
-  var BUCKET = 'room-files', FILE_MAX = 20971520, FILE_COUNT = 5, URL_SEC = 21600;
+  var BUCKET = 'room-files', FILE_MAX = 20971520, FILE_COUNT = 5, URL_SEC = 3600;
   var FILE_RE = /\[\[파일:([0-9a-f-]{36}\.[a-z0-9]{1,8})\|([^|\]\n]{1,120})\|(\d{1,9})\]\]/g;
   var SEAL_RE = /\n?⟦(?:numu1|key1)\.[^⟧\n]{1,240}⟧\s*$/;
   var POLL_MS = 30000;
@@ -1626,7 +1626,7 @@ a{color:inherit}
     var box = el('div', 'files');
     list.forEach(function (f) {
       var pics = list.filter(isPic), a = isPic(f) ? button('pic' + (pics.length < 2 ? ' solo' : ''), '', function () { openView(pics, f, a); }) : el('a', 'doc'), url = linkOf(f);
-      if (!isPic(f)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; } a.dataset.path = f.path;
+      if (!isPic(f)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; a.addEventListener('click', function (e) { if (linkOf(f)) return; e.preventDefault(); freshLink(f).then(function (u) { if (u && a.isConnected) a.click(); }); }); } a.dataset.path = f.path;
       if (isPic(f)) { var i = el('img'); i.alt = f.name; i.decoding = 'async'; if (url) i.src = url; i.onerror = function () { if (!i.getAttribute('src')) return; if (!f.again) { f.again = true; links.delete(f.path); pendingLinks.push(f); askLinks(); } else a.classList.add('lost'); }; i.onload = function () { if (near0) toBottom(); }; var near0 = isNearBottom(); a.appendChild(i); if (pics.length > 1) a.appendChild(el('span', 'no', (pics.indexOf(f) + 1) + '/' + pics.length)); a.setAttribute('aria-label', '사진 크게 보기: ' + f.name); }
       else { a.appendChild(el('b', '', f.name)); a.appendChild(el('small', '', sizeText(f.size) + ' · 받기')); }
       if (url) { if (!isPic(f)) a.href = url; } else { a.classList.add('wait'); if (!asking.has(f.path)) { asking.add(f.path); f.ask = true; } }
@@ -1637,6 +1637,8 @@ a{color:inherit}
     return box;
   }
   var pendingLinks = [];
+  /* 주소의 시간이 지났으면 누를 때 새로 받는다 */
+  async function freshLink(f) { if (!linkOf(f)) { pendingLinks.push(f); await askLinks(); } return linkOf(f); }
   async function askLinks() {
     var L = pendingLinks.splice(0, 60), token = enterToken;
     var one = async function (group, opt) {
@@ -1679,6 +1681,7 @@ a{color:inherit}
     var v = viewing, f = v.list[v.i], u = linkOf(f);
     $('view-img').src = u || ''; $('view-img').alt = f.name; $('view-name').textContent = f.name + (v.list.length > 1 ? ' · ' + (v.i + 1) + '/' + v.list.length : ''); $('view-open').href = u || '#';
     $('view-prev').hidden = $('view-next').hidden = v.list.length < 2;
+    if (!u) freshLink(f).then(function (x) { if (x && viewing === v && v.list[v.i] === f) showView(); });
   }
   function stepView(d) { if (!viewing) return; viewing.i = (viewing.i + d + viewing.list.length) % viewing.list.length; showView(); }
   /* 식구를 다시 읽었을 때 내 역할이 바뀌었으면, 방장에게만 보이는 것을 바로 거두거나 보인다 */
@@ -1725,7 +1728,7 @@ a{color:inherit}
     } catch (e) { if (token !== enterToken) return; f.state = 'fail'; setComposerError(e && e.why || (isDenied(e) || String(e && e.statusCode) === '403' ? '파일을 올릴 권한이 없어요. 클코에게 알려 주세요.' : '연결이 흔들려 올리지 못했어요. 「다시」를 눌러 주세요.')); }
     drawFiles(); updateCounter();
   }
-  function dropStored(list) { if (list.length) sb.storage.from(BUCKET).remove(list.map(function (f) { return f.path; })).then(function () {}, function () {}); }
+  function dropStored(list) { return list.length ? sb.storage.from(BUCKET).remove(list.map(function (f) { return f.path; })).then(function (r) { return !r.error && (r.data || []).length >= list.length; }, function () { return false; }) : Promise.resolve(true); }
   function drawFiles() {
     var s = cur(), L = s ? s.files : [];
     fileBox.replaceChildren(); fileBox.hidden = !L.length || !!(s && s.edit); fileBtn.hidden = !isOwner();
@@ -2351,7 +2354,7 @@ a{color:inherit}
       if (token !== enterToken) return;
       confirmDeleteId = null;
       if (rows[0]) {
-        dropStored(had);
+        dropStored(had).then(function (ok) { if (!ok && token === enterToken) setComposerError('글은 지웠지만 붙은 파일은 지우지 못했어요. 클코에게 알려 주세요.'); });
         put(s, rows[0]);
         if (s.edit && s.edit.id === m.id) s.edit = null;
         if (s.draft.r === m.id) { s.draft.r = null; s.draft.n = ''; saveDraft(roomId); }
