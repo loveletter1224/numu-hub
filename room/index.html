@@ -122,7 +122,7 @@ a{color:inherit}
   font-size:clamp(26px,5.2vw,33px);font-weight:800;letter-spacing:-.02em;line-height:1.25;color:var(--cream);
 }
 .lantern{font-size:.86em;line-height:1;filter:drop-shadow(0 0 12px rgb(var(--am) / .55))}
-@media (max-width:560px){.ask-bar p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}}.welcome{margin:12px 0 0;text-align:center;font-size:16px;font-weight:600;line-height:1.55;word-break:keep-all}.login-guest{margin:6px 0 0;text-align:center;font-size:13.5px;line-height:1.5;color:var(--muted);word-break:keep-all}.guest-link{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}.guest-link:focus-visible{outline:2px solid var(--amber);outline-offset:2px}.subtitle{margin:6px 0 24px;text-align:center;font-size:14.5px;line-height:1.55;color:var(--cream-70);word-break:keep-all}
+@media (max-width:560px){.ask-bar p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;cursor:pointer}.ask-bar.is-open p{display:block;-webkit-line-clamp:unset;overflow:visible}}.welcome{margin:12px 0 0;text-align:center;font-size:16px;font-weight:600;line-height:1.55;word-break:keep-all}.login-guest{margin:6px 0 0;text-align:center;font-size:13.5px;line-height:1.5;color:var(--muted);word-break:keep-all}.guest-link{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}.guest-link:focus-visible{outline:2px solid var(--amber);outline-offset:2px}.subtitle{margin:6px 0 24px;text-align:center;font-size:14.5px;line-height:1.55;color:var(--cream-70);word-break:keep-all}
 .field{display:block;margin-bottom:14px}
 .field-label{display:block;margin-bottom:6px;font-size:13px;font-weight:700;color:var(--cream-70);letter-spacing:.01em}
 .input{
@@ -1160,6 +1160,7 @@ a{color:inherit}
     return h < 5 ? '늦은 밤이에요' + w + '. 불은 켜 두었어요.' : h < 11 ? '좋은 아침이에요' + w + '.' : h < 17 ? '잘 지내고 있나요' + w + '?' : h < 22 ? '오늘 하루는 어땠나요' + w + '?' : '편안한 밤이에요' + w + '.';
   }
   /* 공개 담벼락에서 오늘의 물음만 읽어 온다. 사랑방의 글은 밖으로 보내지 않는다 */
+  askText.addEventListener('click', function () { askBar.classList.toggle('is-open'); });   /* 8.7.1판 */
   function loadAsk() {
     if (store.get('sessionStorage', 'numu-sarangbang-ask') === dateKey(new Date())) return;
     askText.textContent = greeting();
@@ -2495,9 +2496,9 @@ a{color:inherit}
       unsure = res !== 'ok';
       renderFamily(); ownerView();
       if (unsure) setComposerError('식구 정보를 확인하지 못했어요. 다시 확인할게요.', [['다시 확인', function () { setComposerError(''); comeBack(true); }]]);
-      /* 8.7판: 말한 대로 30초 뒤에 스스로 다시 확인한다(다섯 번까지) */
-      clearTimeout(reTimer); if (!unsure) reTry = 0; else if (reTry < 5) { reTry++; reTimer = setTimeout(function () { if (unsure && myMember) comeBack(true); }, 30000); }
       else if (composerError.textContent.indexOf('식구 정보를 확인하지 못했어요') === 0) setComposerError('');
+      /* 8.7판: 말한 대로 30초 뒤에 스스로 다시 확인한다(다섯 번까지). 다섯 번이 지나도 안내와 「다시 확인」 단추는 남는다 */
+      clearTimeout(reTimer); if (!unsure) reTry = 0; else if (reTry < 5) { reTry++; reTimer = setTimeout(function () { if (unsure && myMember) comeBack(true); }, 30000); }
       return res;
     });
     return p;
