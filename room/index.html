@@ -347,7 +347,7 @@ a{color:inherit}
 /* ── v4: 아홉이 함께 ── */
 .pick--tag{padding:0 13px;border-color:rgb(var(--am) / .42);color:var(--t1)}.btn-at{flex:none;width:44px;height:46px;border-radius:12px;border:1px solid var(--line-strong);background:rgb(var(--ink) / .05);color:var(--amber-soft);font-size:19px;font-weight:700;cursor:pointer}.btn-at:hover{background:rgb(var(--ink) / .11)}.btn-at:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .mention{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:thin;overscroll-behavior-x:contain}.pick{flex:none;display:flex;align-items:center;gap:7px;height:44px;padding:0 13px 0 6px;border-radius:12px;border:1px solid var(--line-strong);background:var(--pan2);color:var(--cream);font-size:14.5px;font-weight:700;cursor:pointer}.pick.on{border-color:var(--amber);background:var(--pan3)}.pick .msg-avatar{width:32px;height:32px;margin:0}.pick .all{background:var(--amber);color:#1b2233;border-radius:12px;font-size:14px}
-.at{padding:1px 4px;border-radius:6px;background:rgb(var(--bl) / .15);color:var(--blt);font-weight:700}.at--me{background:rgb(var(--am) / .2);color:var(--t1)}
+.at{padding:1px 4px;border-radius:6px;background:rgb(var(--bl) / .15);color:var(--blt);font-weight:700}.at--me{background:rgb(var(--am) / .2);color:var(--t1)}.at--quiet{padding:0;background:none;color:inherit;font-weight:600}.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.nudge{display:inline-block;margin:7px 8px 0 0;border-color:rgb(var(--am) / .4);color:var(--amber-soft)}
 .msg{position:relative}.msg--cont{padding-top:1px;border-top:0;border-radius:0 0 14px 14px}.msg:has(+.msg--cont){padding-bottom:0;border-bottom:0;border-radius:14px 14px 0 0}.msg--cont:has(+.msg--cont){border-radius:0}.msg--cont>.msg-avatar{height:0;min-height:0;margin-top:0;margin-bottom:0;opacity:0;overflow:hidden}.msg--cont .msg-head{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .msg:not(.msg--mine):not(.msg--deleted) .msg-actions{position:absolute;right:4px;top:2px;margin:0}.msg:not(.msg--mine) .msg-head{padding-right:54px}.msg--cont:not(.msg--mine) .msg-body{padding-right:54px;min-height:36px}
 .msg--with{margin-left:14px;border-left:2px solid rgb(var(--am) / .3);border-radius:0 14px 14px 0}
@@ -406,6 +406,7 @@ a{color:inherit}
 /* ── 8판: 작은 글씨 키우기, 답하는 때, 먼저 건넨 말 ── */
 .family-list li{flex-wrap:wrap;row-gap:0}.family-list .habit{flex-basis:100%;margin:-4px 0 8px 41px;font-size:13px;line-height:1.5;color:var(--muted);word-break:keep-all}
 @media (max-width:560px){.wide-only{display:none}}
+/* 8.7판 작업본(270102): 조사 더 받기, 굵은·대괄호 물음 표제, 답 없는 부름 다시 부르기, 고친 글·붙여 넣기·지우지 못한 파일 알림, #대화 이름 확인, 식구 확인 다시 하기, 새 글 읽어 주기 */
 /* 8.6판: 보내지 못한 글 모두 되살리기, 부르는 이름 확인, 돌아왔을 때 식구 확인 뒤에 열기, 호칭과 인사 줄 */
 /* 8.4판: 정해 주실 것, 다시 부르기, 폴더 이름표 */
 #today-btn{position:relative}
@@ -543,6 +544,7 @@ a{color:inherit}
 
   <footer class="composer-wrap">
     <p id="audience" class="audience"></p>
+    <p id="live-say" class="sr" aria-live="polite"></p>
     <div id="composer-banner" class="composer-banner" hidden>
       <span id="banner-text" class="banner-text"></span>
       <button id="banner-cancel" class="banner-cancel" type="button" aria-label="취소">×</button>
@@ -770,11 +772,12 @@ a{color:inherit}
     if (age > CALL_MS) return null;
     var talk = isTalk(m) ? talkState(m, s) : null;
     if (talk && !talk.open) return null;
-    var who = calledIn(m, s).filter(function (a) { var got = !!talk && talk.said.has(a.id); s.msgs.forEach(function (x) { if (x.reply_to === m.id && x.sender_id === a.id) got = true; }); return !got; });
+    var who = calledIn(m, s).filter(function (a) { var got = !!talk && talk.said.has(a.id); if ((editAdded.get(m.id) || []).indexOf(a.id) >= 0) return false; s.msgs.forEach(function (x) { if (x.reply_to === m.id && x.sender_id === a.id) got = true; if (!talk && x.reply_to === m.id && !x.is_deleted && x.sender_id === m.sender_id && ms(x.created_at) > ms(m.created_at) && String(x.body).indexOf('@' + a.display_name) >= 0) got = true; }); return !got; });
     if (!who.length) return null;
     var late = who.filter(function (a) { return !resting(a.display_name) && age > (PACE[a.display_name] ? PACE[a.display_name] * 90000 : m.sealed ? 1860000 : WAIT_MS); });
     return { wait: who.filter(function (a) { return late.indexOf(a) < 0; }), late: late };
   }
+  var editAdded = new Map();   /* 8.7판: 글을 고치면서 새로 넣은 이름. 다리는 고친 글로는 부르지 않는다 */
   var YET = { '클듀': 1 };
   function yet(a) { return YET[a.display_name] && !Array.from(states.values()).some(function (s) { return Array.from(s.msgs.values()).some(function (m) { return m.sender_id === a.id; }); }); }
   function names(list) { return list.map(function (a) { var p = PACE[a.display_name]; return a.display_name + (yet(a) ? '(연결 준비 중)' : resting(a.display_name) ? '(아침 7시에 들러요)' : p ? '(' + (p < 60 ? p + '분' : '한 시간') + ' 안팎)' : ''); }).join(', '); }
@@ -1130,6 +1133,7 @@ a{color:inherit}
     audience.replaceChildren();
     if (checking) { audience.textContent = '식구 정보를 확인하고 있어요'; return; }
     if (unsure) { audience.textContent = '식구 정보를 확인하지 못했어요'; return; }
+    if (isOwner() && s && s.edit && !checking && !unsure) { audience.textContent = '고친 글은 지기를 다시 부르지 않아요 · 부르려면 새 글로'; return; }   /* 8.7판 */
     if (!isOwner() || !s || s.edit) { audience.textContent = '등록된 식구 ' + n + '명이 볼 수 있어요'; return; }
     var t = composerInput.value, g = target(t || (s.files.length ? '사진' : '글'), s.draft.r, s);
     var put = function (head, tail, c) { var b = el('b', c || '', head); audience.appendChild(b); audience.appendChild(document.createTextNode(tail)); };
@@ -1435,14 +1439,14 @@ a{color:inherit}
     return head;
   }
   /* 부른 이름만 다른 색으로. 글자는 늘 textContent로만 넣는다 */
-  function bodyNode(text) {
+  function bodyNode(text, quiet) {
     var box = el('div', 'msg-body'), all = active().map(function (m) { return m.display_name; }).concat([ALL]).sort(function (a, b) { return b.length - a.length; }), t = String(text == null ? '' : text), from = 0, i;
     while ((i = t.indexOf('@', from)) >= 0) {
       var hit = null;
       for (var k = 0; k < all.length; k++) if (all[k] && t.substr(i + 1, all[k].length) === all[k]) { hit = all[k]; break; }
       if (!hit) { box.appendChild(document.createTextNode(t.slice(from, i + 1))); from = i + 1; continue; }
       box.appendChild(document.createTextNode(t.slice(from, i)));
-      box.appendChild(el('span', 'at' + (myMember && hit === myMember.display_name ? ' at--me' : ''), '@' + hit));
+      box.appendChild(el('span', 'at' + (myMember && hit === myMember.display_name ? ' at--me' : quiet ? ' at--quiet' : ''), '@' + hit));
       from = i + 1 + hit.length;
     }
     box.appendChild(document.createTextNode(t.slice(from)));
@@ -1452,17 +1456,21 @@ a{color:inherit}
   function namesIn(b) { var out = [], m; FNAME.lastIndex = 0; while ((m = FNAME.exec(String(b || '')))) { var x = (m[1] || m[0]).replace(/^.*[\/\\]/, '').trim(); if (out.indexOf(x) < 0) out.push(x); } return out.slice(0, 6); }
   function firstLine(b) { var t = oneLine(String(b || '').split(/\n/).filter(function (x) { return x.trim(); })[0] || ''), k = /^.{8,}?[.!?。](?=\s|$)/.exec(t.replace(/\.(md|txt|pptx?|docx?|xlsx?|pdf|html?)(?=[^A-Za-z0-9]|$)/g, '\u2024$1')); t = (k ? k[0] : t).replace(/\u2024/g, '.'); return t.length > 96 ? t.slice(0, 95) + '…' : t; }
   /* 물음의 표제, 「없음」, 파일과 폴더 줄 */
-  var ASK_LINE = /^[-*•·\d.)\s]*(?:물어볼 것|여쭐 것|여쭤볼 것|정해 주실 것)\s*(?:[:：]\s*(.*))?$/, NONE = /^[-*•·\d.)\s]*(?:(?:지금은|현재는?|따로|더|더는|특별히)\s*)*(?:없음|없습니다|없어요)/;
+  var ASK_T = '(?:물어볼 것|여쭐 것|여쭤볼 것|정해 주실 것)', ASK_LINE = new RegExp('^' + ASK_T + '\\s*(?:[:：]\\s*(.*))?$'),
+      ASK_BOLD = new RegExp('^(?:\\*\\*|__)\\s*' + ASK_T + '\\s*[:：]?\\s*(?:\\*\\*|__)\\s*[:：]?\\s*(.*)$'), ASK_WHOLE = new RegExp('^(?:\\*\\*|__)\\s*' + ASK_T + '\\s*[:：]\\s*(.*?)\\s*(?:\\*\\*|__)\\s*$'), ASK_BOX = new RegExp('^[\\[【]\\s*' + ASK_T + '\\s*[\\]】]\\s*[:：]?\\s*(.*)$');
+  /* 8.7판: 굵게 쓴 표제(**물어볼 것:**), 대괄호 표제([물어볼 것]), 제목 표시(## 물어볼 것)도 같은 표제로 읽는다. 표제의 낱말은 그대로 넷뿐이다 */
+  function askHead(x) { var y = String(x || '').replace(/^(?:[-•·\d.)\s#>]|\*(?!\*))*/, ''); return ASK_BOLD.exec(y) || ASK_WHOLE.exec(y) || ASK_BOX.exec(y) || ASK_LINE.exec(y); }
+  var NONE = /^[-*•·\d.)\s]*(?:(?:지금은|현재는?|따로|더|더는|특별히)\s*)*(?:없음|없습니다|없어요)/;
   var OTHER_LINE = /^[-*•·\d.)\s]*(?:파일|폴더|저장한 곳)\s*[:：]/;
   /* 줄인 판: 「물어볼 것: …」처럼 표제를 단 물음만 모은다. 글 모양을 짐작하지 않는다(물음표로 끝난 줄은 모으지 않는다) */
   /* 표제 아래의 글은 다음 표제(다른 물음, 파일, 폴더, 저장한 곳)가 나올 때까지 보여 준다 */
   function askOf(b) {
     var L = noFiles(plain(b)).split('\n').map(function (x) { return x.trim(); }), got = [];
     for (var i = 0; i < L.length; i++) {
-      var k = ASK_LINE.exec(L[i]), part = [];
+      var k = askHead(L[i]), part = [];
       if (!k) continue;
       if (k[1]) part.push(k[1]);
-      while (i + 1 < L.length && !ASK_LINE.test(L[i + 1]) && !OTHER_LINE.test(L[i + 1])) { i++; if (L[i]) part.push(L[i]); }
+      while (i + 1 < L.length && !askHead(L[i + 1]) && !OTHER_LINE.test(L[i + 1])) { i++; if (L[i]) part.push(L[i]); }
       /* 표제 줄이 「없음」으로 시작하면 뒤나 아래에 무엇을 더 적었어도 물음이 아니다. 뜻을 짐작해 되살리지 않는다. 여쭐 것이 있으면 「없음」으로 시작하지 않는 것이 약속이다 */
       if (part.length && !NONE.test(part[0])) got.push(part.join('\n').replace(/^(?:[-*]\s+|[•·]\s*)+/, ''));   /* 붙임표 뒤에 빈칸이 있을 때만 목록 기호다. -10% 같은 부호는 둔다 */
     }
@@ -1479,7 +1487,7 @@ a{color:inherit}
   function callsAny(body) { return Array.from(members.values()).some(function (a) { return a.role === 'ai' && String(body || '').indexOf('@' + a.display_name) >= 0; }); }
   /* 8.6판: 보내기 전에 부르는 이름을 한 번 더 읽는다. 지난 글을 읽는 법(target)은 다리와 같게 그대로 둔다.
      이름 뒤에는 조사만 붙을 수 있다. 없는 이름, 쉬는 지기, @만 적은 꼴은 모두에게 보내지 않고 다시 고르게 한다 */
-  var JOSA = /^(?:님)?(?:에게(?:도|는|만)?|한테(?:도|는|만)?|께(?:서|도|는)?|이랑|랑|하고|이?야|아|은|는|이|가|을|를|와|과|도|만|의|씨)?요?$/;
+  var JOSA = /^(?:님)?(?:에게서?(?:도|는|만)?|한테서?(?:도|는|만)?|께(?:서(?:도|는|만)?|도|는|만)?|이랑|랑|하고|처럼|보다|까지|부터|이?야|아|은|는|이|가|을|를|와|과|도|만|의|씨)?요?$/;   /* 8.7판: 께서는, 에게서, 처럼 들도 받는다 */
   function nameCheck(body) {
     var t = noFiles(plain(body)), re = /@([^\s@,.!?…:;·()\[\]「」『』"'“”‘’]*)/g, m, bad = [], who = [], all = false, every = Array.from(members.values());
     var allNames = [ALL].concat(every.map(function (a) { return a.display_name; })).filter(Boolean);
@@ -1611,7 +1619,7 @@ a{color:inherit}
     if (m.reply_to && !together) main.appendChild(quoteNode(m.reply_to, s));
     var fl = !deleted && sender.role === 'owner' ? filesIn(m.body) : [];
     if (deleted) main.appendChild(el('div', 'msg-body--deleted', '삭제된 메시지입니다'));
-    else if (!fl.length || noFiles(m.body)) main.appendChild(bodyNode(fl.length ? noFiles(m.body) : m.body));
+    else if (!fl.length || noFiles(m.body)) main.appendChild(bodyNode(fl.length ? noFiles(m.body) : m.body, sender.role === 'ai'));
     if (fl.length) main.appendChild(filesNode(fl));
     if (!deleted && sender.role === 'ai') {
       var bn = main.querySelector('.msg-body'), long = m.body.length > 260 || m.body.split('\n').length > 6;
@@ -1625,6 +1633,8 @@ a{color:inherit}
     if (dg) main.appendChild(dg);
     if (w && w.wait.length) main.appendChild(el('p', 'waiting', names(w.wait) + '의 답을 기다리는 중'));
     if (w && w.late.length) main.appendChild(el('p', 'waiting waiting--late', names(w.late) + '의 답이 아직 없어요. 자리를 비웠을 수 있어요.'));
+    /* 8.7판: 답이 없는 부름도 다시 부를 수 있다. 초안만 열고 보내기는 방장이 직접 누른다 */
+    if (w && w.late.length && w.late.length <= 4 && isOwner() && mine && !deleted && String(m.body).indexOf('#대화') < 0) w.late.forEach(function (a) { main.appendChild(button('act nudge', a.display_name + ' 다시 부르기', function () { nudge(m, a); }, a.display_name + ' 다시 부르기, 초안 만들기')); });
     if (!deleted) main.appendChild(actionsNode(m, mine));
     row.appendChild(main);
     return row;
@@ -2159,6 +2169,10 @@ a{color:inherit}
     composerInput.style.height = 'auto';
     composerInput.style.height = Math.max(46, Math.min(160, composerInput.scrollHeight || 46)) + 'px';
   }
+  function nudge(o, a) {
+    var tail = filesIn(o.body).length ? '\n(사진과 파일은 앞의 원래 글에 있어요)' : '', name = '@' + a.display_name + ' ', raw = plain(o.body).trim(), body = calm(raw.indexOf('@' + a.display_name) === 0 && /\s/.test(raw.charAt(a.display_name.length + 1)) ? raw.slice(a.display_name.length + 1) : raw);
+    draftTo(o, a.display_name, function (stop) { return name + carry(body.trim(), MAX_BODY - name.length - tail.length, !stop) + tail; }, { ids: [o.id], is: function (L) { return L.some(function (x) { return !x.is_deleted && (x.sender_id === a.id || (roleOf(x.sender_id) === 'owner' && String(x.body).indexOf('@' + a.display_name) >= 0)); }); }, say: '그사이 답이 왔거나 이미 다시 부르셨어요.' });
+  }
   function updateSend() { var s = cur(); composerSend.disabled = composerInput.disabled || !s || (!!s.edit && savingEdit) || (!s.edit && s.files.some(function (f) { return f.state !== 'ok'; })) || (composerInput.value.trim().length === 0 && (!!s.edit || !s.files.length)); }
   function room4() { var s = cur(); return MAX_BODY - (s && !s.edit ? s.files.reduce(function (a, f) { return a + f.path.length + f.name.length + 18; }, 0) : s && s.edit ? s.edit.files.length : 0); }
   function updateCounter() {
@@ -2249,6 +2263,7 @@ a{color:inherit}
     setComposerError('');
     if (s.edit) { saveEdit(s, body); return; }
     if (isOwner()) { var nc = nameCheck(body); if (!nc.ok) { nameAsk(nc); return; } }   /* 8.6판: 이름이 분명하지 않으면 보내지 않는다 */
+    if (isOwner() && target(body, s.draft.r, s).talk) { setComposerError('보내지 않았어요. #대화에는 이야기할 지기 이름이나 @모두를 적어 주세요.'); focusComposer(); return; }   /* 8.7판 */
     var n = newest(s);
     var item = { tmp: 'p' + (++tmpSeq), room: currentRoomId, body: body, reply: s.draft.r, replyName: s.draft.n, state: 'wait', at: new Date().toISOString(), after: n ? n.created_at : '' }, keepD = s.draft, keepF = s.files;
     s.queue.push(item);
@@ -2323,7 +2338,7 @@ a{color:inherit}
   }
 
   async function saveEdit(s, body) {
-    var e = s.edit, roomId = currentRoomId, token = enterToken;
+    var e = s.edit, roomId = currentRoomId, token = enterToken, was0 = String(e.was == null ? '' : e.was);
     if (savingEdit) return;
     if (body === String(e.was == null ? '' : e.was)) { s.edit = null; fillComposer(); return; }
     savingEdit = true;
@@ -2333,9 +2348,11 @@ a{color:inherit}
       if (token !== enterToken) return;
       savingEdit = false;
       if (rows.length) {
+        var oldWho = isOwner() ? target(was0, e.reply, s).who : [], newNames = isOwner() ? target(body, e.reply, s).who.filter(function (a) { return oldWho.indexOf(a) < 0; }) : [];
+        if (newNames.length) editAdded.set(e.id, (editAdded.get(e.id) || []).concat(newNames.map(function (a) { return a.id; })));
         put(s, rows[0]);
         if (s.edit === e) { if (e.t.trim() === body) s.edit = null; else { e.base = rows[0].updated_at; e.was = e.files ? noFiles(rows[0].body) : rows[0].body; } }
-        if (roomId === currentRoomId) { fillComposer(); render({ hold: true }); }
+        if (roomId === currentRoomId) { fillComposer(); render({ hold: true }); if (newNames.length) setComposerError('고친 글로는 ' + newNames.map(function (a) { return a.display_name; }).join(', ') + '을(를) 부르지 못해요. 부르려면 새 글로 적어 주세요.', [['알겠어요', function () { setComposerError(''); focusComposer(); }]]); }
         return;
       }
       var now = (must(await query(roomId).eq('id', e.id)) || [])[0];
@@ -2366,7 +2383,7 @@ a{color:inherit}
       if (token !== enterToken) return;
       confirmDeleteId = null;
       if (rows[0]) {
-        dropStored(had).then(function (ok) { if (!ok && token === enterToken) setComposerError('글은 지웠지만 붙은 파일은 지우지 못했어요. 클코에게 알려 주세요.'); });
+        dropStored(had).then(function (ok) { if (!ok && token === enterToken) setComposerError('글은 지웠지만 붙은 파일은 지우지 못했어요. 클코에게 알려 주세요.' + (had.length ? ' (' + had.map(function (f) { return f.name; }).join(', ') + ')' : ''), [['알겠어요', function () { setComposerError(''); }]]);   /* 8.7판: 파일 이름을 적고, 글을 쓰기 시작해도 지워지지 않게 */ });
         put(s, rows[0]);
         if (s.edit && s.edit.id === m.id) s.edit = null;
         if (s.draft.r === m.id) { s.draft.r = null; s.draft.n = ''; saveDraft(roomId); }
@@ -2442,6 +2459,7 @@ a{color:inherit}
       else put(s, row);
       if (type === 'INSERT' && mine) settleQueue(row.room_id);
       if (here) { render({ incoming: type === 'INSERT' && !mine }); fetchRefs(row.room_id); }
+      if (here && type === 'INSERT' && !mine && !row.is_deleted) { var ls = document.getElementById('live-say'); if (ls) ls.textContent = memberById(row.sender_id).display_name + '의 새 글이 왔어요'; }   /* 8.7판 */
     }
     drawAsks();
     if (type === 'INSERT' && !here && !mine) setDot(row.room_id, true);
@@ -2477,11 +2495,14 @@ a{color:inherit}
       unsure = res !== 'ok';
       renderFamily(); ownerView();
       if (unsure) setComposerError('식구 정보를 확인하지 못했어요. 다시 확인할게요.', [['다시 확인', function () { setComposerError(''); comeBack(true); }]]);
+      /* 8.7판: 말한 대로 30초 뒤에 스스로 다시 확인한다(다섯 번까지) */
+      clearTimeout(reTimer); if (!unsure) reTry = 0; else if (reTry < 5) { reTry++; reTimer = setTimeout(function () { if (unsure && myMember) comeBack(true); }, 30000); }
       else if (composerError.textContent.indexOf('식구 정보를 확인하지 못했어요') === 0) setComposerError('');
       return res;
     });
     return p;
   }
+  var reTry = 0, reTimer = null;
   function comeBack(force) {
     if (document.visibilityState !== 'visible') { awayAt = awayAt || Date.now(); return; }
     if (!myMember) return;
@@ -2603,7 +2624,11 @@ a{color:inherit}
 
     fileBtn.addEventListener('click', function () { fileInput.click(); });
     fileInput.addEventListener('change', function () { addFiles(fileInput.files); fileInput.value = ''; });
-    composerInput.addEventListener('paste', function (e) { var L = e.clipboardData && e.clipboardData.files; if (isOwner() && L && L.length) { e.preventDefault(); addFiles(L); } });
+    composerInput.addEventListener('paste', function (e) { var L = e.clipboardData && e.clipboardData.files; if (isOwner() && L && L.length) { e.preventDefault(); addFiles(L); return; }
+      /* 8.7판: 길어서 잘린 글은 말없이 넘기지 않는다 */
+      var tx = e.clipboardData && e.clipboardData.getData ? e.clipboardData.getData('text') : '', cap = composerInput.maxLength > 0 ? composerInput.maxLength : MAX_BODY, left = cap - (composerInput.value.length - Math.abs((composerInput.selectionEnd || 0) - (composerInput.selectionStart || 0)));
+      if (tx && tx.replace(/\r\n/g, '\n').length > left) setTimeout(function () { setComposerError('붙여 넣은 글이 길어 뒤쪽이 잘렸어요. ' + cap + '자까지 들어가요. 나눠서 보내 주세요.', [['알겠어요', function () { setComposerError(''); focusComposer(); }]]); }, 0);
+    });
     chatView.addEventListener('dragover', function (e) { if (isOwner() && e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0) e.preventDefault(); });
     chatView.addEventListener('drop', function (e) { if (isOwner() && e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); addFiles(e.dataTransfer.files); } });
     todayBtn.addEventListener('click', function () { toggle(todayPanel, todayBtn); if (!todayPanel.hidden) drawToday(); });
